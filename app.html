@@ -748,7 +748,7 @@ button, a, .chip, .chat-item, .model-pill, .avatar, .nav-btn, .seg-btn, .theme-s
     </a>
     <div class="model-pill" id="model-pill" onclick="toggleModelDD()">
       <span class="model-dot"></span>
-      <span id="model-label">Core</span>
+      <span id="model-label">Elyon Nova</span>
       <svg class="model-chevron" width="10" height="6" viewBox="0 0 10 6" fill="none">
         <path d="M1 1L5 5L9 1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
       </svg>
@@ -988,7 +988,7 @@ button, a, .chip, .chat-item, .model-pill, .avatar, .nav-btn, .seg-btn, .theme-s
     </div>
     <div class="p-card">
       <div class="p-card-label" id="lbl-messages-today">Messages today</div>
-      <div class="p-card-value">0 / 15</div>
+      <div class="p-card-value" id="p-messages-today">0 / 15</div>
       <div class="p-card-sub" id="lbl-resets">Resets at midnight</div>
     </div>
     <div class="p-card">
@@ -1250,6 +1250,11 @@ async function loadProfileData() {
       subDesc.textContent = 'Elyon Nova · Nox · Sage';
     }
     if (d.token_usage && d.token_limits) renderTokenUsage(d.token_usage, d.token_limits);
+    // "Messages today" раньше было статично "0 / 15" в разметке — теперь берётся из ответа /api/user и учитывает Pro-лимит 30.
+    if (d.daily_limit != null) {
+      const msgEl = document.getElementById('p-messages-today');
+      if (msgEl) msgEl.textContent = `${d.daily_messages ?? 0} / ${d.daily_limit}`;
+    }
     const inTg = !!(window.Telegram?.WebApp?.initDataUnsafe?.user);
     const tgSection = document.getElementById('p-tg-section');
     const tgHistory = document.getElementById('p-tg-history');
@@ -1306,10 +1311,30 @@ function getSessionUser() {
 function getSessionUserId() { const u = getSessionUser(); return u.user_id||u.tg_id||null; }
 function getSessionSub()    { return getSessionUser().sub_type||'none'; }
 
+// Сервер больше не верит user_id в теле запроса — он берётся из этого подписанного токена (выдан
+// auth.html/initTelegramWebApp после проверки личности). Без Authorization все защищённые эндпоинты
+// отвечают 401 — раньше любой, зная user_id из URL реф.ссылки, мог полностью имперсонировать чужой аккаунт.
+function getAuthToken() { return localStorage.getItem('elyon_token')||''; }
+async function authFetch(path, opts) {
+  opts = opts || {};
+  const token = getAuthToken();
+  const headers = {...(opts.headers||{})};
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  const res = await fetch(`${BACKEND}${path}`, {...opts, headers});
+  if (res.status === 401) {
+    // Токен просрочен/невалиден — сессия мертва, возвращаем на экран входа (вне Telegram мини-аппа, там свой сценарий авто-входа).
+    if (!document.documentElement.classList.contains('tg-webapp')) {
+      localStorage.removeItem('elyon_auth'); localStorage.removeItem('elyon_token');
+      window.location.href = 'auth.html';
+    }
+  }
+  return res;
+}
+
 async function syncSubFromServer() {
   const uid = getSessionUserId(); if (!uid) return;
   try {
-    const res  = await fetch(`${BACKEND}/api/user/${uid}`);
+    const res  = await authFetch(`/api/user/${uid}`);
     const data = await res.json();
     if (data.sub_type !== undefined) {
       const u = getSessionUser();
@@ -1336,7 +1361,7 @@ async function saveChatToServer(chat) {
   const uid = getSessionUserId(); if (!uid) return;
   showSync(true);
   try {
-    await fetch(`${BACKEND}/api/chats/${uid}`, {
+    await authFetch(`/api/chats/${uid}`, {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({ chat_id:chat.id, title:chat.title, model:chat.model||currentModel, messages:chat.messages })
     });
@@ -1347,7 +1372,7 @@ async function saveChatToServer(chat) {
 function scheduleSave(chat) { clearTimeout(saveTimer); saveTimer = setTimeout(() => saveChatToServer(chat), 800); }
 async function deleteChatFromServer(id) {
   const uid = getSessionUserId(); if (!uid) return;
-  try { await fetch(`${BACKEND}/api/chats/${uid}/${id}`, {method:'DELETE'}); } catch {}
+  try { await authFetch(`/api/chats/${uid}/${id}`, {method:'DELETE'}); } catch {}
 }
 async function loadChatsFromServer() {
   const uid = getSessionUserId();
@@ -1365,7 +1390,7 @@ async function loadChatsFromServer() {
   } catch {}
   if (!uid) return;
   try {
-    const res  = await fetch(`${BACKEND}/api/chats/${uid}`);
+    const res  = await authFetch(`/api/chats/${uid}`);
     const data = await res.json();
     if (data.chats && data.chats.length) {
       chats = data.chats.map(c=>({id:c.id,title:c.title||'Chat',model:c.model||'elyon_nova',messages:Array.isArray(c.messages)?c.messages:[]}));
@@ -1615,7 +1640,7 @@ async function transcribeAndFill(blob) {
     const fd = new FormData();
     fd.append('user_id', uid);
     fd.append('file', blob, `voice.${ext}`);
-    const res = await fetch(`${BACKEND}/api/voice`, { method: 'POST', body: fd });
+    const res = await authFetch(`/api/voice`, { method: 'POST', body: fd });
     const data = await res.json();
     if (data.error) {
       const msg = data.error === 'Не удалось распознать речь'
@@ -1890,7 +1915,10 @@ async function sendMessage() {
   input.value=''; input.style.height=''; clearFile(); updateSend();
 
   const chat = chats.find(c=>c.id===activeChatId);
-  const displayText = text||(savedFile?`Analyze this file: ${savedFile.name}`:'');
+  // Лейбл был всегда на английском и уходил в историю как content текста — модель видела этот английский кусок в предыдущих
+  // сообщениях пользователя и отвечала по-английски, даже если всё остальное — на русском.
+  const fileLabel = (localStorage.getItem('elyon_lang')||'en')==='ru' ? 'Проанализируй файл' : 'Analyze this file';
+  const displayText = text||(savedFile?`${fileLabel}: ${savedFile.name}`:'');
   chat?.messages.push({role:'user', content:displayText, fileInfo});
   appendMessage('user', displayText, true, fileInfo);
 
@@ -1911,17 +1939,17 @@ async function sendMessage() {
     let data;
     if (savedFile) {
       const history = (chat?.messages||[]).slice(0,-1).map(m=>({role:m.role,content:m.content}));
-      const res = await fetch(`${BACKEND}/api/file_b64`, {
+      const res = await authFetch(`/api/file_b64`, {
         method:'POST', headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({user_id:uid,model:apiModel,prompt:text||' ',file_name:savedFile.name,file_type:savedFile.mime,file_data:savedFile.base64,history}),
+        body:JSON.stringify({model:apiModel,prompt:text||' ',file_name:savedFile.name,file_type:savedFile.mime,file_data:savedFile.base64,history}),
         signal: controller.signal
       });
       data = await res.json();
     } else {
       const history = (chat?.messages||[]).slice(0,-1).map(m=>({role:m.role,content:m.content}));
-      const res = await fetch(`${BACKEND}/api/chat`, {
+      const res = await authFetch(`/api/chat`, {
         method:'POST', headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({user_id:uid,model:apiModel,messages:[...history,{role:'user',content:text}]}),
+        body:JSON.stringify({model:apiModel,messages:[...history,{role:'user',content:text}]}),
         signal: controller.signal
       });
       data = await res.json();
@@ -1981,9 +2009,9 @@ async function sendImageGeneration(prompt) {
   setGenerating(true);
 
   try {
-    const res = await fetch(`${BACKEND}/api/generate_image`, {
+    const res = await authFetch(`/api/generate_image`, {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ user_id: uid, prompt }),
+      body: JSON.stringify({ prompt }),
       signal: controller.signal
     });
     const data = await res.json();
@@ -2100,19 +2128,38 @@ function applyLang(lang) {
 // ADMIN
 // ══════════════════════════════════════════════════════
 const OWNER_EMAILS = ['zhenyamiller8@gmail.com'];
-function isOwner() { const u=getSessionUser(); return OWNER_EMAILS.includes(u.email)||u.provider==='telegram'; }
+const OWNER_TG_IDS = ['7113603197'];
+// Раньше любой Telegram-юзер считался владельцем и видел пункт Admin. Сервер всё равно защищает
+// админ-API секретом, но UI должен показывать панель только настоящему владельцу.
+function isOwner() { const u=getSessionUser(); return OWNER_EMAILS.includes(u.email)||(u.provider==='telegram'&&OWNER_TG_IDS.includes(String(getSessionUserId()||''))); }
 function openAdminPanel() { openPanel('panel-admin'); loadAdminStats(); }
-function getAdmHeaders() { return {'Content-Type':'application/json','X-Admin-Id':String(getSessionUserId()||'')}; }
+// Админ-API сервера требует секретный заголовок X-Admin-Secret (X-Admin-Id был подделываем и убран —
+// из за этого give_sub/remove_sub возвращали 403 Unauthorized). Секрет вводится владельцем один раз
+// за сессию вкладки и хранится только в sessionStorage (не зашивается в публичный app.html).
+function getAdmSecret(force) {
+  let s=''; try{ s=sessionStorage.getItem('elyon_adm_secret')||''; }catch(e){}
+  if(!s||force){ s=(prompt('Admin secret:')||'').trim(); try{ if(s) sessionStorage.setItem('elyon_adm_secret',s); else sessionStorage.removeItem('elyon_adm_secret'); }catch(e){} }
+  return s;
+}
+function getAdmHeaders() { return {'Content-Type':'application/json','X-Admin-Secret':getAdmSecret(false)}; }
+// fetch с авто-повтором: при 403 просим секрет заново (опечатка/смена секрета) и повторяем один раз.
+async function admFetch(path, opts) {
+  opts=opts||{};
+  const run=()=>fetch(`${BACKEND}${path}`,{...opts,headers:{...(opts.headers||{}),...getAdmHeaders()}});
+  let res=await run();
+  if(res.status===403){ if(!getAdmSecret(true)) return res; res=await run(); }
+  return res;
+}
 
 async function loadAdminStats() {
   const c=document.getElementById('adm-content'); c.innerHTML='<div class="adm-loading">Loading...</div>';
   try {
-    const res=await fetch(`${BACKEND}/api/admin/stats`); const d=await res.json();
+    const res=await admFetch('/api/admin/stats'); const d=await res.json(); if(res.status===403) throw new Error('forbidden');
     c.innerHTML=`<div class="adm-stat-grid">
       <div class="adm-stat"><div class="adm-stat-n">${d.total_users??''}</div><div class="adm-stat-l">Total users</div></div>
       <div class="adm-stat"><div class="adm-stat-n">${d.active_subs??''}</div><div class="adm-stat-l">Active subs</div></div>
       <div class="adm-stat"><div class="adm-stat-n">${d.new_today??''}</div><div class="adm-stat-l">New today</div></div>
-      <div class="adm-stat"><div class="adm-stat-n">${d.total_messages??''}</div><div class="adm-stat-l">Messages</div></div>
+      <div class="adm-stat"><div class="adm-stat-n">${d.messages_today??''}</div><div class="adm-stat-l">Messages today</div></div>
       <div class="adm-stat"><div class="adm-stat-n">${d.total_payments??''}</div><div class="adm-stat-l">Payments</div></div>
       <div class="adm-stat"><div class="adm-stat-n">${d.miniapp_users??''}</div><div class="adm-stat-l">Web users</div></div>
     </div>
@@ -2128,7 +2175,7 @@ async function loadAdminStats() {
 async function loadUserList() {
   const w=document.getElementById('adm-users-wrap'); if(!w)return; w.innerHTML='<div class="adm-loading">Loading...</div>';
   try {
-    const res=await fetch(`${BACKEND}/api/admin/users`); const d=await res.json(); const us=d.users||[];
+    const res=await admFetch('/api/admin/users'); const d=await res.json(); const us=d.users||[];
     w.innerHTML=`<div class="adm-gl">Users (${us.length})</div><div class="adm-ul">${us.map(u=>`<div class="adm-ur"><div class="adm-ua">${(u.username||'?')[0].toUpperCase()}</div><div class="adm-un">@${u.username||'unknown'}</div><div class="adm-role">${u.role||'user'}</div><div class="adm-sub">${u.sub_type!=='none'?'⭐ '+u.sub_type:''}</div></div>`).join('')}</div>`;
   } catch { w.innerHTML='<div class="adm-loading">Error.</div>'; }
 }
@@ -2136,18 +2183,18 @@ async function admGiveSub() {
   const target=document.getElementById('adm-target').value.trim(), days=parseInt(document.getElementById('adm-days').value)||30, forever=document.getElementById('adm-forever').checked, r=document.getElementById('adm-sub-result');
   if(!target){r.textContent='⚠ Enter username or email';r.style.color='#fbbf24';return;}
   r.textContent='Processing...';r.style.color='var(--text-muted)';
-  try{const res=await fetch(`${BACKEND}/api/admin/give_sub`,{method:'POST',headers:getAdmHeaders(),body:JSON.stringify({target,days,forever})});const d=await res.json();if(d.ok){r.textContent=`✅ Done! ${target} → Elyon Pro until ${d.until}`;r.style.color='#4ade80';}else{r.textContent=`❌ ${d.error}`;r.style.color='#f87171';}}catch(e){r.textContent=`❌ ${e.message}`;r.style.color='#f87171';}
+  try{const res=await admFetch('/api/admin/give_sub',{method:'POST',body:JSON.stringify({target,days,forever})});const d=await res.json();if(d.ok){r.textContent=`✅ Done! ${target} → Elyon Pro until ${d.until}`;r.style.color='#4ade80';}else{r.textContent=`❌ ${d.error}`;r.style.color='#f87171';}}catch(e){r.textContent=`❌ ${e.message}`;r.style.color='#f87171';}
 }
 async function admRemoveSub() {
   const target=document.getElementById('adm-target').value.trim(), r=document.getElementById('adm-sub-result');
   if(!target){r.textContent='⚠ Enter username or email';r.style.color='#fbbf24';return;}
   if(!confirm(`Remove sub from ${target}?`))return;
   r.textContent='Processing...';r.style.color='var(--text-muted)';
-  try{const res=await fetch(`${BACKEND}/api/admin/remove_sub`,{method:'POST',headers:getAdmHeaders(),body:JSON.stringify({target})});const d=await res.json();if(d.ok){r.textContent=`✅ Removed from ${target}`;r.style.color='#4ade80';}else{r.textContent=`❌ ${d.error}`;r.style.color='#f87171';}}catch(e){r.textContent=`❌ ${e.message}`;r.style.color='#f87171';}
+  try{const res=await admFetch('/api/admin/remove_sub',{method:'POST',body:JSON.stringify({target})});const d=await res.json();if(d.ok){r.textContent=`✅ Removed from ${target}`;r.style.color='#4ade80';}else{r.textContent=`❌ ${d.error}`;r.style.color='#f87171';}}catch(e){r.textContent=`❌ ${e.message}`;r.style.color='#f87171';}
 }
 async function admTestKeys() {
   const r=document.getElementById('adm-keys-result'); r.textContent='Testing...';
-  try{const res=await fetch(`${BACKEND}/api/admin/test_keys`,{headers:getAdmHeaders()});const d=await res.json();if(d.ok){const L={elyon_sol:'☀️ Sol',elyon_nova:'🌙 Nova',elyon_rune:'🪄 Rune',elyon_nox:'🌌 Nox',elyon_sage:'🦉 Sage',gemini_reserve:'🛡 Gemini reserve'};let txt='';for(const[tier,keys]of Object.entries(d.keys)){txt+=`${L[tier]||tier}:\n`;for(const k of keys){txt+=`  ${k.status==='ok'?'✅':(k.status==='exhausted'||k.status==='invalid')?'🔴':'⚠️'} ${k.key} → ${k.status}\n`;}txt+='\n';}r.textContent=txt.trim();}else{r.textContent=`❌ ${d.error}`;}}catch(e){r.textContent=`❌ ${e.message}`;}
+  try{const res=await admFetch('/api/admin/test_keys');const d=await res.json();if(d.ok){const L={elyon_sol:'☀️ Sol',elyon_nova:'🌙 Nova',elyon_rune:'🪄 Rune',elyon_nox:'🌌 Nox',elyon_sage:'🦉 Sage',gemini_reserve:'🛡 Gemini reserve',elyon_image:'🎨 Image (Cloudflare)'};let txt='';for(const[tier,keys]of Object.entries(d.keys)){txt+=`${L[tier]||tier}:\n`;for(const k of keys){txt+=`  ${k.status==='ok'?'✅':(k.status==='exhausted'||k.status==='invalid')?'🔴':'⚠️'} ${k.key} → ${k.status}${k.detail&&k.status!=='ok'?' | '+String(k.detail).slice(0,110):''}\n`;}txt+='\n';}r.textContent=txt.trim();}else{r.textContent=`❌ ${d.error}`;}}catch(e){r.textContent=`❌ ${e.message}`;}
 }
 
 // ══════════════════════════════════════════════════════
@@ -2210,7 +2257,11 @@ function fixVH() {
 // и включаем Telegram-специфику (тема, haptics, fullscreen).
 function initTelegramWebApp() {
   const tg = window.Telegram?.WebApp;
-  if (!tg || !tg.initDataUnsafe?.user) return false;
+  // РАНЬШЕ доверяли tg.initDataUnsafe.user напрямую — Telegram сам предупреждает, что это поле не проверено:
+  // достаточно было открыть app.html вне Telegram и подставить window.Telegram через devtools с любым user.id,
+  // чтобы полностью имперсонировать чужой аккаунт (в т.ч. владельца). Теперь на сервер уходит сырой подписанный
+  // tg.initData целиком, сервер сам проверяет HMAC-подпись бот-токеном и только при успехе выдаёт сессию.
+  if (!tg || !tg.initData) return Promise.resolve(false);
   try {
     tg.ready();
     tg.expand();
@@ -2220,21 +2271,24 @@ function initTelegramWebApp() {
   } catch(e) { log('tg init error', e); }
 
   document.documentElement.classList.add('tg-webapp');
-  const u = tg.initDataUnsafe.user;
-  if (!localStorage.getItem('elyon_auth')) {
+  document.querySelectorAll('.sb-signout, .dd-item.danger').forEach(el => el.style.display = 'none');
+
+  return fetch(`${BACKEND}/api/auth/telegram_webapp`, {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ init_data: tg.initData })
+  }).then(r => r.json()).then(data => {
+    if (!data.ok) { log('tg webapp auth failed:', data.error); return false; }
+    const u = data.user || {};
     localStorage.setItem('elyon_auth', '1');
     localStorage.setItem('elyon_user', JSON.stringify({
-      user_id: u.id, tg_id: u.id,
-      first_name: u.first_name || 'User',
-      username: u.username || '',
-      provider: 'telegram',
-      avatar: null,
+      user_id: u.user_id, tg_id: u.user_id,
+      first_name: u.first_name || 'User', last_name: u.last_name || '',
+      username: u.username || '', provider: 'telegram', avatar: null,
+      sub_type: u.sub_type || 'none',
     }));
-  }
-  // "Sign out" бессмыслен внутри Telegram — авторизация привязана к Telegram-аккаунту,
-  // выход из него не имеет смысла.
-  document.querySelectorAll('.sb-signout, .dd-item.danger').forEach(el => el.style.display = 'none');
-  return true;
+    localStorage.setItem('elyon_token', data.token || '');
+    return true;
+  }).catch(e => { log('tg webapp auth error:', e.message); return false; });
 }
 
 // ── BOOT ──
@@ -2243,9 +2297,9 @@ fixVH();
 window.addEventListener('resize', fixVH);
 window.addEventListener('orientationchange', () => setTimeout(fixVH, 120));
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   log('DOMContentLoaded fired');
-  initTelegramWebApp();
+  await initTelegramWebApp();
   initSession();
   initTheme();
   initLang();

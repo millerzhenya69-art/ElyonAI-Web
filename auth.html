@@ -415,7 +415,7 @@ function hideLoading() {
 }
 
 // ── Save session & redirect ───────────────────────────────────────
-function saveSessionAndRedirect(userData) {
+function saveSessionAndRedirect(userData, token) {
   // Сохраняем полные данные включая sub_type
   const toSave = {
     user_id:    userData.user_id,
@@ -429,6 +429,9 @@ function saveSessionAndRedirect(userData) {
   };
   localStorage.setItem('elyon_user', JSON.stringify(toSave));
   localStorage.setItem('elyon_auth', '1');
+  // Сессионный токен от сервера — app.html шлёт его в Authorization: Bearer на каждом запросе к /api/*,
+  // сервер берёт user_id из него, а не из тела запроса — без этого любой мог бы вызвать API от чужого user_id.
+  if (token) localStorage.setItem('elyon_token', token);
   window.location.href = 'app.html';
 }
 
@@ -520,16 +523,14 @@ async function handleGoogleAccessToken(accessToken) {
   const isNative = sessionStorage.getItem(GOOGLE_NATIVE_FLAG) === '1';
   sessionStorage.removeItem(GOOGLE_NATIVE_FLAG);
   try {
-    const profileRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-      headers: { Authorization: 'Bearer ' + accessToken }
-    });
-    if (!profileRes.ok) throw new Error('Failed to get profile');
-    const profile = await profileRes.json();
-
+    // РАНЬШЕ клиент сам запрашивал профиль у Google и отправлял JSON на сервер — сервер никак не
+    // проверял, что этот JSON действительно от Google, можно было заявиться любым email напрямую в
+    // /api/auth/google_profile. Теперь access_token идёт на сервер как есть, а сервер сам запрашивает
+    // им профиль у Google — только так он доказан, что токен действительно выдал Google.
     const res = await fetch(`${BACKEND_URL}/api/auth/google_profile`, {
       method:  'POST',
       headers: { 'Content-Type': 'application/json' },
-      body:    JSON.stringify({ profile })
+      body:    JSON.stringify({ access_token: accessToken })
     });
     const data = await res.json();
     hideLoading();
@@ -547,11 +548,12 @@ async function handleGoogleAccessToken(accessToken) {
           provider:   u.provider   || 'google',
           username:   u.username   || '',
           sub_type:   u.sub_type   || 'none',
+          token:      data.token   || '',
         });
         handoffToApp(`elyonai://auth-callback?${cb.toString()}`);
       } else {
         showToast('Welcome to Elyon!', 'success');
-        setTimeout(() => saveSessionAndRedirect(data.user), 700);
+        setTimeout(() => saveSessionAndRedirect(data.user, data.token), 700);
       }
     } else {
       if (isNative) {
@@ -604,11 +606,12 @@ function verifyTelegramToken(token, opts) {
           provider:   u.provider   || 'telegram',
           username:   u.username   || '',
           sub_type:   u.sub_type   || 'none',
+          token:      data.token   || '',
         });
         handoffToApp(`elyonai://auth-callback?${cb.toString()}`);
       } else {
         showToast('Welcome to Elyon!', 'success');
-        setTimeout(() => saveSessionAndRedirect(data.user), 700);
+        setTimeout(() => saveSessionAndRedirect(data.user, data.token), 700);
       }
     } else {
       if (opts.native) {
@@ -741,7 +744,7 @@ async function handleSubmit() {
         showVerify(email);
       } else {
         showToast('Welcome to Elyon!', 'success');
-        setTimeout(() => saveSessionAndRedirect(data.user), 600);
+        setTimeout(() => saveSessionAndRedirect(data.user, data.token), 600);
       }
     } else {
       showToast(data.error || 'Something went wrong.', 'error');
