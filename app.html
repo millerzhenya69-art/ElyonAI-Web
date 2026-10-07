@@ -650,6 +650,16 @@ body, body * {
 .adm-stat { background:var(--off); border:1px solid var(--border); border-radius:11px; padding:14px; }
 .adm-stat-n { font-family:var(--serif); font-size:26px; color:var(--beige); line-height:1; margin-bottom:3px; }
 .adm-stat-l { font-size:10px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.08em; }
+.adm-banner { background:var(--off); border:1px solid var(--border); border-radius:14px; padding:16px; margin-bottom:16px; }
+.adm-banner-h { display:flex; align-items:baseline; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+.adm-banner-t { font-family:var(--serif); font-size:17px; color:var(--beige); }
+.adm-banner-s { font-size:10px; color:var(--text-muted); letter-spacing:.06em; text-transform:uppercase; }
+.adm-banner .adm-stat-grid { margin-bottom:14px; }
+.adm-banner .adm-stat { background:transparent; }
+.adm-tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+.adm-tab { font-size:11px; padding:5px 11px; border-radius:999px; border:1px solid var(--border); background:transparent; color:var(--text-secondary); cursor:pointer; font-family:inherit; }
+.adm-tab.on { background:var(--beige); border-color:var(--beige); color:#111; }
+.adm-note { font-size:10px; color:var(--text-muted); margin-top:8px; line-height:1.4; }
 .adm-gl { font-size:10px; font-weight:500; letter-spacing:.12em; text-transform:uppercase; color:var(--text-label); margin-bottom:9px; margin-top:18px; }
 .adm-ul { display:flex; flex-direction:column; gap:5px; max-height:300px; overflow-y:auto; scrollbar-width:thin; }
 .adm-ur { display:flex; align-items:center; gap:11px; padding:9px 13px; background:var(--off); border:1px solid var(--border); border-radius:9px; font-size:12px; }
@@ -772,12 +782,12 @@ button, a, .chip, .chat-item, .model-pill, .avatar, .nav-btn, .seg-btn, .theme-s
     </div>
     <span class="model-badge">FREE</span>
   </div>
-  <div class="model-opt" id="opt-elyon_nox" onclick="selectModel('elyon_nox','Elyon Nox',this)">
+  <div class="model-opt" id="opt-elyon_nox" aria-disabled="true" title="Temporarily unavailable" style="opacity:.45;cursor:not-allowed">
     <div>
       <div class="model-opt-name">🌌 Elyon Nox</div>
-      <div class="model-opt-desc">Free</div>
+      <div class="model-opt-desc">Temporarily unavailable</div>
     </div>
-    <span class="model-badge">FREE</span>
+    <span class="model-badge">OFF</span>
   </div>
   <div class="model-opt" id="opt-elyon_sage" onclick="selectModel('elyon_sage','Elyon Sage',this)">
     <div>
@@ -2151,18 +2161,100 @@ async function admFetch(path, opts) {
   return res;
 }
 
+// ── Два баннера статистики: «Сегодня (UTC)» с почасовым графиком и «За всё время» с дневным ──
+// «Сегодня» нулится само в 00:00 по Гринвичу: сервер считает по текущей UTC-дате, данные не удаляются.
+const ADM_METRICS = {
+  today: [['messages','Messages'],['active_users','Active users'],['new_users','New users'],['tokens','Tokens']],
+  all:   [['messages','Messages'],['active_users','Active users'],['new_users','New users'],['tokens','Tokens'],['images','Images'],['payments','Payments']]
+};
+let _admReport = null;
+const _admSel = { today:'messages', all:'messages' };
+
+function admFmt(n) {
+  n = Number(n) || 0;
+  if (n >= 1e6) return (n/1e6).toFixed(1).replace(/\.0$/,'') + 'M';
+  if (n >= 1e4) return (n/1e3).toFixed(1).replace(/\.0$/,'') + 'k';
+  return String(n);
+}
+function admTile(n, label) {
+  return `<div class="adm-stat"><div class="adm-stat-n">${admFmt(n)}</div><div class="adm-stat-l">${label}</div></div>`;
+}
+// Столбчатый график на чистом SVG (без внешних библиотек). cur — индекс последнего бара (будущие часы не рисуем).
+function admChart(labels, vals, fmtX, cur) {
+  const W=600, H=180, pl=36, pr=6, pt=10, pb=22, n=vals.length||1;
+  const mx = Math.max(1, ...vals);
+  const mag = Math.pow(10, Math.floor(Math.log10(mx))), half = mag/2;
+  const top = mx <= 4 ? mx : Math.ceil(mx/half)*half;
+  const cw = (W-pl-pr)/n, bw = Math.max(1, cw*0.72), ih = H-pt-pb;
+  let g='', bars='', xl='';
+  [0,.5,1].forEach(f => {
+    const y = pt + ih*(1-f);
+    g += `<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="var(--border)" stroke-width="1"/>`+
+         `<text x="${pl-5}" y="${y+3}" text-anchor="end" font-size="9" fill="var(--text-muted)">${admFmt(Math.round(top*f))}</text>`;
+  });
+  vals.forEach((v,i) => {
+    if (cur != null && i > cur) return;
+    const h = ih*(v/top), x = pl + i*cw + (cw-bw)/2, y = H-pb-h;
+    bars += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(v>0?1.5:0,h).toFixed(1)}" rx="1.5" fill="var(--beige)" opacity="${i===cur?1:.85}"><title>${labels[i]}: ${v}</title></rect>`;
+  });
+  const step = Math.max(1, Math.ceil(n/6));
+  for (let i=0; i<n; i+=step) {
+    const t = fmtX(labels[i], i); if (!t) continue;
+    xl += `<text x="${(pl+i*cw+cw/2).toFixed(1)}" y="${H-6}" text-anchor="middle" font-size="9" fill="var(--text-muted)">${t}</text>`;
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img">${g}${bars}${xl}</svg>`;
+}
+function admChartFor(kind) {
+  const r = _admReport; if (!r) return '';
+  const key = _admSel[kind];
+  if (kind === 'today') {
+    const labels = Array.from({length:24}, (_,i) => String(i).padStart(2,'0')+':00');
+    return admChart(labels, r.today.hourly[key] || [], (l) => l.slice(0,2), r.today.current_hour);
+  }
+  const d = r.all_time.daily;
+  return admChart(d.labels, d[key] || [], l => l.slice(5), null);
+}
+function admPick(kind, key) {
+  _admSel[kind] = key;
+  const box = document.getElementById('adm-chart-'+kind); if (box) box.innerHTML = admChartFor(kind);
+  document.querySelectorAll('#adm-tabs-'+kind+' .adm-tab').forEach(b => b.classList.toggle('on', b.dataset.k === key));
+}
+function admTabs(kind) {
+  return `<div class="adm-tabs" id="adm-tabs-${kind}">` + ADM_METRICS[kind].map(([k,l]) =>
+    `<button class="adm-tab${_admSel[kind]===k?' on':''}" data-k="${k}" onclick="admPick('${kind}','${k}')">${l}</button>`).join('') + `</div>`;
+}
+function admBanners(r, legacy) {
+  const t = r.today.totals, a = r.all_time.totals;
+  const partial = r.today.logged_messages < t.messages
+    ? `<div class="adm-note">Hourly chart covers ${r.today.logged_messages} of ${t.messages} messages today — hourly logging started with the latest update, totals above are complete.</div>` : '';
+  return `
+  <div class="adm-banner">
+    <div class="adm-banner-h"><div class="adm-banner-t">Today</div><div class="adm-banner-s">UTC · ${r.date} · resets 00:00 GMT</div></div>
+    <div class="adm-stat-grid">${admTile(t.messages,'Messages')}${admTile(t.active_users,'Active users')}${admTile(t.new_users,'New users')}${admTile(t.tokens_in,'Tokens in')}${admTile(t.tokens_out,'Tokens out')}${admTile(t.images,'Images')}${admTile(t.payments,'Payments')}</div>
+    ${admTabs('today')}<div id="adm-chart-today">${admChartFor('today')}</div>${partial}
+  </div>
+  <div class="adm-banner">
+    <div class="adm-banner-h"><div class="adm-banner-t">All time</div><div class="adm-banner-s">${a.days_tracked} days of data · updated ${r.generated_at}</div></div>
+    <div class="adm-stat-grid">${admTile(a.users,'Total users')}${admTile(a.active_subs,'Active subs')}${admTile(legacy.miniapp_users,'Web users')}${admTile(a.messages,'Messages')}${admTile(a.tokens_in,'Tokens in')}${admTile(a.tokens_out,'Tokens out')}${admTile(a.images,'Images')}${admTile(a.payments,'Payments')}</div>
+    ${admTabs('all')}<div id="adm-chart-all">${admChartFor('all')}</div>
+  </div>`;
+}
+
 async function loadAdminStats() {
   const c=document.getElementById('adm-content'); c.innerHTML='<div class="adm-loading">Loading...</div>';
   try {
+    // Сначала /stats (он запросит секрет при 403), потом отчёт — иначе оба запросили бы пароль одновременно.
     const res=await admFetch('/api/admin/stats'); const d=await res.json(); if(res.status===403) throw new Error('forbidden');
-    c.innerHTML=`<div class="adm-stat-grid">
-      <div class="adm-stat"><div class="adm-stat-n">${d.total_users??''}</div><div class="adm-stat-l">Total users</div></div>
-      <div class="adm-stat"><div class="adm-stat-n">${d.active_subs??''}</div><div class="adm-stat-l">Active subs</div></div>
-      <div class="adm-stat"><div class="adm-stat-n">${d.new_today??''}</div><div class="adm-stat-l">New today</div></div>
-      <div class="adm-stat"><div class="adm-stat-n">${d.messages_today??''}</div><div class="adm-stat-l">Messages today</div></div>
-      <div class="adm-stat"><div class="adm-stat-n">${d.total_payments??''}</div><div class="adm-stat-l">Payments</div></div>
-      <div class="adm-stat"><div class="adm-stat-n">${d.miniapp_users??''}</div><div class="adm-stat-l">Web users</div></div>
-    </div>
+    let banners='';
+    try {
+      const rr=await admFetch('/api/admin/stats_report'); const r=await rr.json();
+      if(!rr.ok||!r.ok) throw new Error(r.error||('HTTP '+rr.status));
+      _admReport=r; banners=admBanners(r,d);
+    } catch(e) {
+      _admReport=null;
+      banners=`<div class="adm-banner"><div class="adm-note">Stats report unavailable (${String(e.message||e).slice(0,120)}). Server may still be updating — press Refresh.</div></div>`;
+    }
+    c.innerHTML=`${banners}
     <div class="adm-gl">Actions</div>
     <div>
       <button class="btn-adm" onclick="loadUserList()">👥 Users</button>
