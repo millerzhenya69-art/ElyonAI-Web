@@ -1773,8 +1773,13 @@ function mdAnimated(text) {
 function renderMD(text) {
   if (!text) return '';
   let h = esc(text);
-  h = h.replace(/```(\w*)\n?([\s\S]*?)```/g, (_,lang,code) => `<div class="cb"><div class="cl-bar">${lang?`<span class="cl">${lang}</span>`:'<span class="cl"></span>'}<button class="cb-copy" onclick="copyCodeBlock(this)" title="Copy code"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="5" width="9" height="9" rx="1.5"/><path d="M3.5 10.5h-1a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v1"/></svg><span>Copy</span></button></div><pre><code>${code.trim()}</code></pre></div>`);
-  h = h.replace(/`([^`\n]+)`/g, '<code class="ic">$1</code>');
+  // Код (блоки и inline) прячем в stash до остальных замен и возвращаем в конце: раньше регулярки заголовков/жирного/
+  // курсива работали ВНУТРИ кода: комментарий `# ...` становился заголовком, `my_var_name` — курсивом.
+  const stash = [];
+  const keepBlock = html => { stash.push(html); return `<div data-cb="${stash.length - 1}"></div>`; };
+  const keepInline = html => { stash.push(html); return `\u0001${stash.length - 1}\u0001`; };
+  h = h.replace(/```(\w*)\n?([\s\S]*?)```/g, (_,lang,code) => keepBlock(`<div class="cb"><div class="cl-bar">${lang?`<span class="cl">${lang}</span>`:'<span class="cl"></span>'}<button class="cb-copy" onclick="copyCodeBlock(this)" title="Copy code"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="5" width="9" height="9" rx="1.5"/><path d="M3.5 10.5h-1a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v1"/></svg><span>Copy</span></button></div><pre><code>${code.trim()}</code></pre></div>`));
+  h = h.replace(/`([^`\n]+)`/g, (_, c) => keepInline(`<code class="ic">${c}</code>`));
   h = h.replace(/^### (.+)$/gm, '<h4 class="h3">$1</h4>');
   h = h.replace(/^## (.+)$/gm,  '<h3 class="h2">$1</h3>');
   h = h.replace(/^# (.+)$/gm,   '<h2 class="h1">$1</h2>');
@@ -1794,6 +1799,8 @@ function renderMD(text) {
   h = h.replace(/<p class="p"><\/p>/g, '');
   h = h.replace(/<p class="p">(<(?:ul|ol|h[234]|div|hr|blockquote))/g, '$1');
   h = h.replace(/(<\/(?:ul|ol|h[234]|div|hr|blockquote)>)<\/p>/g, '$1');
+  h = h.replace(/<div data-cb="(\d+)"><\/div>/g, (_, i) => stash[+i]);
+  h = h.replace(/\u0001(\d+)\u0001/g, (_, i) => stash[+i]);
   return h;
 }
 
