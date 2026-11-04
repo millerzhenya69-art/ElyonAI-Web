@@ -501,6 +501,8 @@ body, body * {
 .file-bar .fb-size { font-size: 10px; color: var(--text-muted); flex-shrink: 0; }
 .file-bar .fb-del { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 13px; padding: 0 2px; flex-shrink: 0; transition: color .12s; }
 .file-bar .fb-del:hover { color: #e07070; }
+.file-bar { flex-direction: column; align-items: stretch; gap: 5px; }
+.file-bar .fb-row { display: flex; align-items: center; gap: 7px; }
 .input-box {
   display: flex; align-items: flex-end; gap: 8px;
   background: var(--bg-input); border: 1px solid var(--border2);
@@ -882,12 +884,7 @@ button, a, .chip, .chat-item, .model-pill, .avatar, .nav-btn, .seg-btn, .theme-s
 
   <!-- Input -->
   <div class="input-wrap centered" id="input-wrap">
-    <div id="file-bar" style="display:none" class="file-bar">
-      <span class="fb-icon" id="fb-icon">📎</span>
-      <span class="fb-name" id="fb-name"></span>
-      <span class="fb-size" id="fb-size"></span>
-      <button class="fb-del" onclick="clearFile()">✕</button>
-    </div>
+    <div id="file-bar" style="display:none" class="file-bar"></div>
     <div id="rec-bar" style="display:none" class="rec-bar">
       <span class="rec-dot"></span>
       <span class="rec-label">Recording...</span>
@@ -899,7 +896,7 @@ button, a, .chip, .chat-item, .model-pill, .avatar, .nav-btn, .seg-btn, .theme-s
         onkeydown="handleKey(event)" oninput="autoResize(this);updateSend()"></textarea>
       <div class="input-actions">
         <button class="ia-btn" title="Attach file" onclick="document.getElementById('file-input').click()">📎</button>
-        <input type="file" id="file-input" style="display:none" onchange="handleFile(event)"
+        <input type="file" id="file-input" style="display:none" onchange="handleFile(event)" multiple
           accept="*/*">
         <button class="ia-btn mic-btn" id="mic-btn" title="Voice message" onclick="toggleRecording()">🎙️</button>
         <button class="ia-send" id="send-btn" onclick="handleSendOrStop()" disabled>
@@ -1120,7 +1117,7 @@ let chatStarted  = false;
 let currentModel = 'elyon_nova';
 let activeChatId = 'default';
 let chats        = [{ id:'default', title:'New chat', messages:[], model:'elyon_nova' }];
-let pendingFile  = null;
+let pendingFiles = [];
 let saveTimer    = null;
 
 const BACKEND       = 'https://elyon-ai-web.vercel.app/api/relay';
@@ -1371,15 +1368,25 @@ async function saveChatToServer(chat) {
   const uid = getSessionUserId(); if (!uid) return;
   showSync(true);
   try {
-    await authFetch(`/api/chats/${uid}`, {
+    const res = await authFetch(`/api/chats/${uid}`, {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({ chat_id:chat.id, title:chat.title, model:chat.model||currentModel, messages:chat.messages })
     });
+    // Чат «чистый» только если сервер ответил OK и пока шёл запрос не было новой правки.
+    if (res && res.ok && !saveTimers[chat.id]) dirtyChats.delete(chat.id);
     showSync(false);
   } catch { showSync(false); }
   try { localStorage.setItem('elyon_chats', JSON.stringify(chats)); } catch {}
 }
-function scheduleSave(chat) { clearTimeout(saveTimer); saveTimer = setTimeout(() => saveChatToServer(chat), 800); }
+// Раньше таймер был один на всё: правка другого чата в течение 800 мс отменяла отправку предыдущего. Теперь — по таймеру на каждый чат;
+// dirtyChats — чаты с неотправленными правками (loadChatsFromServer их не затирает).
+const saveTimers = {};
+const dirtyChats = new Set();
+function scheduleSave(chat) {
+  dirtyChats.add(chat.id);
+  clearTimeout(saveTimers[chat.id]);
+  saveTimers[chat.id] = setTimeout(() => { delete saveTimers[chat.id]; saveChatToServer(chat); }, 800);
+}
 async function deleteChatFromServer(id) {
   const uid = getSessionUserId(); if (!uid) return;
   try { await authFetch(`/api/chats/${uid}/${id}`, {method:'DELETE'}); } catch {}
@@ -1403,7 +1410,14 @@ async function loadChatsFromServer() {
     const res  = await authFetch(`/api/chats/${uid}`);
     const data = await res.json();
     if (data.chats && data.chats.length) {
-      chats = data.chats.map(c=>({id:c.id,title:c.title||'Chat',model:c.model||'elyon_nova',messages:Array.isArray(c.messages)?c.messages:[]}));
+      const serverChats = data.chats.map(c=>({id:c.id,title:c.title||'Chat',model:c.model||'elyon_nova',messages:Array.isArray(c.messages)?c.messages:[]}));
+      // Слияние, а не замена: чаты с неотправленными локальными правками остаются как есть.
+      const localById = Object.fromEntries(chats.map(c=>[c.id,c]));
+      const serverIds = new Set(serverChats.map(c=>c.id));
+      chats = [
+        ...serverChats.map(c => (dirtyChats.has(c.id) && localById[c.id]) ? localById[c.id] : c),
+        ...chats.filter(c => dirtyChats.has(c.id) && !serverIds.has(c.id)),
+      ];
       if (!chats.length) chats=[{id:'default',title:'New chat',messages:[],model:'elyon_nova'}];
       localStorage.setItem('elyon_chats', JSON.stringify(chats));
       renderChatList();
@@ -1450,7 +1464,7 @@ function switchChat(id, close=true) {
     chatStarted = true;
     chat.messages.forEach(m => m.imageDataUrl
       ? appendImageMessage(m.imageDataUrl, m.imagePrompt, false)
-      : appendMessage(m.role, m.content, false, m.fileInfo));
+      : appendMessage(m.role, m.content, false, msgFiles(m)));
     msgs.classList.add('show');
     document.getElementById('welcome-screen').classList.add('hidden');
     setWelcomeMode(false);
@@ -1490,7 +1504,7 @@ function fillInput(chip) {
 }
 function autoResize(el) { el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,160)+'px'; }
 function updateSend() {
-  const has = document.getElementById('input').value.trim().length > 0 || !!pendingFile;
+  const has = document.getElementById('input').value.trim().length > 0 || pendingFiles.length > 0;
   document.getElementById('send-btn').disabled = !has;
 }
 function handleKey(e) {
@@ -1513,31 +1527,71 @@ function mimeIcon(mime, name) {
   return '📄';
 }
 function fmtSize(b) { if(b<1024)return b+' B'; if(b<1048576)return(b/1024).toFixed(1)+' KB'; return(b/1048576).toFixed(1)+' MB'; }
-function handleFile(e) {
-  const file = e.target.files[0]; if (!file) return;
-  let mime = file.type;
-  if (!mime||mime==='application/octet-stream') { const ext='.'+file.name.split('.').pop().toLowerCase(); mime=EXT_MIME[ext]||'text/plain'; }
-  if (file.size>20*1024*1024) { appendMessage('assistant','File too large (max 20 MB).'); return; }
-  const reader = new FileReader();
-  reader.onload = ev => {
-    const base64 = ev.target.result.split(',')[1];
-    const isImg  = mime.startsWith('image/');
-    pendingFile  = { file, base64, mime, name:file.name, size:file.size, dataUrl: isImg ? ev.target.result : null };
-    const icon   = document.getElementById('fb-icon');
-    if (isImg) icon.innerHTML = `<img src="${ev.target.result}" style="width:26px;height:26px;object-fit:cover;border-radius:4px;display:block">`;
-    else       icon.textContent = mimeIcon(mime, file.name);
-    document.getElementById('fb-name').textContent = file.name;
-    document.getElementById('fb-size').textContent = fmtSize(file.size);
-    document.getElementById('file-bar').style.display = 'flex';
-    updateSend();
-    log('file attached:', file.name, mime, fmtSize(file.size));
-  };
-  reader.readAsDataURL(file);
+// Лимиты вложений в одном сообщении: Free — 1, Pro — 4 (сервер проверяет те же числа; это только UI).
+const MAX_ATTACH_FREE = 1, MAX_ATTACH_PRO = 4, MAX_FILE_BYTES = 20*1024*1024, MAX_TOTAL_BYTES = 30*1024*1024;
+let attachNote = '';
+function attachLimit() {
+  try { return getSessionUser().has_sub ? MAX_ATTACH_PRO : MAX_ATTACH_FREE; } catch { return MAX_ATTACH_FREE; }
+}
+function setAttachNote(t) {
+  attachNote = t; renderFileBar();
+  setTimeout(() => { if (attachNote === t) { attachNote = ''; renderFileBar(); } }, 4500);
+}
+function readPendingFile(file) {
+  return new Promise(resolve => {
+    let mime = file.type;
+    if (!mime||mime==='application/octet-stream') { const ext='.'+file.name.split('.').pop().toLowerCase(); mime=EXT_MIME[ext]||'text/plain'; }
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const isImg = mime.startsWith('image/');
+      resolve({ file, base64: ev.target.result.split(',')[1], mime, name:file.name, size:file.size, dataUrl: isImg ? ev.target.result : null });
+    };
+    reader.onerror = () => resolve(null);
+    reader.readAsDataURL(file);
+  });
+}
+function renderFileBar() {
+  const bar = document.getElementById('file-bar');
+  if (!pendingFiles.length && !attachNote) { bar.style.display = 'none'; bar.innerHTML = ''; return; }
+  bar.innerHTML = pendingFiles.map((f,i) =>
+    `<div class="fb-row"><span class="fb-icon">${f.dataUrl ? `<img src="${f.dataUrl}" style="width:26px;height:26px;object-fit:cover;border-radius:4px;display:block">` : mimeIcon(f.mime, f.name)}</span>` +
+    `<span class="fb-name">${esc(f.name)}</span><span class="fb-size">${fmtSize(f.size)}</span>` +
+    `<button class="fb-del" onclick="removeFile(${i})">✕</button></div>`).join('')
+    + (attachNote ? `<div class="fb-note" style="font-size:11px;color:#e0a05a">${esc(attachNote)}</div>` : '');
+  bar.style.display = 'flex';
+}
+async function handleFile(e) {
+  const picked = Array.from(e.target.files || []);
   e.target.value = '';
+  if (!picked.length) return;
+  const ru = (localStorage.getItem('elyon_lang')||'en') === 'ru';
+  const limit = attachLimit();
+  // Free (лимит 1): новый файл заменяет уже прикреплённый, дальше — добавляем до лимита.
+  if (limit === 1) pendingFiles = [];
+  let room = limit - pendingFiles.length;
+  let total = pendingFiles.reduce((s,f) => s + f.size, 0);
+  let skipped = 0, tooBig = 0;
+  for (const file of picked) {
+    if (room <= 0) { skipped++; continue; }
+    if (file.size > MAX_FILE_BYTES) { tooBig++; continue; }
+    if (total + file.size > MAX_TOTAL_BYTES) { tooBig++; continue; }
+    const pf = await readPendingFile(file);
+    if (!pf) continue;
+    pendingFiles.push(pf); room--; total += file.size;
+    log('file attached:', pf.name, pf.mime, fmtSize(pf.size));
+  }
+  renderFileBar(); updateSend();
+  if (skipped && limit > 1) setAttachNote(ru ? `Максимум ${limit} вложения в одном сообщении` : `Max ${limit} attachments per message`);
+  else if (skipped) setAttachNote(ru ? 'На бесплатном плане — одно вложение в сообщении (Pro — до 4)' : 'Free plan: 1 attachment per message (Pro: up to 4)');
+  else if (tooBig) setAttachNote(ru ? 'Файл слишком большой (до 20 МБ на файл, 30 МБ всего)' : 'File too large (20 MB per file, 30 MB total)');
+}
+function removeFile(i) {
+  pendingFiles.splice(i, 1);
+  renderFileBar(); updateSend();
 }
 function clearFile() {
-  pendingFile = null;
-  document.getElementById('file-bar').style.display = 'none';
+  pendingFiles = [];
+  renderFileBar();
   updateSend();
 }
 
@@ -1679,20 +1733,21 @@ async function transcribeAndFill(blob) {
 // ══════════════════════════════════════════════════════
 function esc(t) { return String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
-function appendMessage(role, content, scroll=true, fileInfo=null) {
+function appendMessage(role, content, scroll=true, files=null) {
   const msgs = document.getElementById('messages');
   const el   = document.createElement('div');
   el.className = 'msg-group';
   if (role==='user') {
-    let fhtml = '';
-    if (fileInfo) {
-      const isImg = fileInfo.mime && fileInfo.mime.startsWith('image/');
-      if (isImg && fileInfo.dataUrl) {
-        fhtml = `<div class="msg-img-wrap"><img src="${fileInfo.dataUrl}" class="msg-img" onclick="this.classList.toggle('big')" alt="${esc(fileInfo.name)}"></div>`;
-      } else {
-        fhtml = `<div class="msg-file"><div class="msg-file-icon">${mimeIcon(fileInfo.mime,fileInfo.name)}</div><div><div class="msg-file-name">${esc(fileInfo.name)}</div><div class="msg-file-size">${fmtSize(fileInfo.size)}</div></div><span class="msg-file-ok">✓</span></div>`;
+    const list = Array.isArray(files) ? files : (files ? [files] : []);
+    // Старые чаты: раньше в content подставлялся мусорный лейбл «Analyze this file: имя» — не показываем его.
+    if (list.length && /^(Analyze this file|Проанализируй файл): /.test(content||'')) content = '';
+    const fhtml = list.map(fi => {
+      const isImg = fi.mime && fi.mime.startsWith('image/');
+      if (isImg && fi.dataUrl) {
+        return `<div class="msg-img-wrap"><img src="${fi.dataUrl}" class="msg-img" onclick="this.classList.toggle('big')" alt="${esc(fi.name)}"></div>`;
       }
-    }
+      return `<div class="msg-file"><div class="msg-file-icon">${mimeIcon(fi.mime,fi.name)}</div><div><div class="msg-file-name">${esc(fi.name)}</div><div class="msg-file-size">${fmtSize(fi.size)}</div></div><span class="msg-file-ok">✓</span></div>`;
+    }).join('');
     const thtml = content ? `<div style="white-space:pre-wrap;word-break:break-word">${esc(content)}</div>` : '';
     el.innerHTML = `<div class="msg-user"><div class="msg-user-bubble">${fhtml}${thtml}</div></div>`;
   } else {
@@ -1892,15 +1947,32 @@ function setGenerating(active) {
   if (!active) updateSend();
 }
 
+// Что уходит модели из сообщения истории: пустое сообщение с вложением -> нейтральная пометка (не мусорный лейбл),
+// сгенерированная картинка ('[image]') -> пусто (сервер такие сообщения пропускает).
+function msgFiles(m) {
+  if (Array.isArray(m.files) && m.files.length) return m.files;
+  return m.fileInfo ? [m.fileInfo] : [];
+}
+function msgApiContent(m) {
+  const c = (m.content||'').trim();
+  if (m.imageDataUrl || c==='[image]') return '';
+  if (c) return m.content;
+  const fl = msgFiles(m);
+  return fl.length ? `[attachment: ${fl.map(f=>f.name).join(', ')}]` : '';
+}
+function histForApi(chat) {
+  return (chat?.messages||[]).slice(0,-1).map(m=>({role:m.role,content:msgApiContent(m)})).filter(m=>m.content);
+}
+
 async function sendMessage() {
   if (isGenerating) return; // защита от повторной отправки через Enter поверх ещё не завершённой генерации
   const input = document.getElementById('input');
   const text  = input.value.trim();
-  if (!text && !pendingFile) return;
+  if (!text && !pendingFiles.length) return;
 
   // /image <prompt> — генерация картинок (Pro), ровно как в боте — только команда,
   // без кнопки/автоопределения по тексту — осознанное решение.
-  if (/^\/image(\s|$)/i.test(text) && !pendingFile) {
+  if (/^\/image(\s|$)/i.test(text) && !pendingFiles.length) {
     const prompt = text.replace(/^\/image\s*/i, '').trim();
     input.value=''; input.style.height=''; updateSend();
     if (!prompt) {
@@ -1924,25 +1996,25 @@ async function sendMessage() {
     document.getElementById('messages').classList.add('show');
     setWelcomeMode(false);
     const chat = chats.find(c=>c.id===activeChatId);
-    if (chat) { chat.title=(text||pendingFile?.name||'Chat').slice(0,32); renderChatList(); }
+    if (chat) { chat.title=(text||pendingFiles[0]?.name||'Chat').slice(0,32); renderChatList(); }
   }
 
-  const fileInfo = pendingFile ? {name:pendingFile.name,size:pendingFile.size,mime:pendingFile.mime,dataUrl:pendingFile.dataUrl} : null;
-  const savedFile = pendingFile;
+  // Вложения: Free — 1, Pro — до 4 (сервер проверяет те же лимиты). Формат сообщения общий с приложением:
+  // files:[{name,size,mime,dataUrl}].
+  const savedFiles = pendingFiles.slice();
+  const fileInfos  = savedFiles.map(f=>({name:f.name,size:f.size,mime:f.mime,dataUrl:f.dataUrl}));
   input.value=''; input.style.height=''; clearFile(); updateSend();
 
   const chat = chats.find(c=>c.id===activeChatId);
-  // Лейбл был всегда на английском и уходил в историю как content текста — модель видела этот английский кусок в предыдущих
-  // сообщениях пользователя и отвечала по-английски, даже если всё остальное — на русском.
-  const fileLabel = (localStorage.getItem('elyon_lang')||'en')==='ru' ? 'Проанализируй файл' : 'Analyze this file';
-  const displayText = text||(savedFile?`${fileLabel}: ${savedFile.name}`:'');
-  chat?.messages.push({role:'user', content:displayText, fileInfo});
-  appendMessage('user', displayText, true, fileInfo);
+  // Текст сохраняется ровно как введён: без текста — пустое сообщение с вложением (раньше сюда подставлялось
+  // «Analyze this file: имя», которое попадало и на экран, и в историю модели).
+  chat?.messages.push({role:'user', content:text, files:fileInfos});
+  appendMessage('user', text, true, fileInfos);
 
   let steps=[];
   if (PAID_MODELS.includes(currentModel)) {
     steps.push(addThinkStep('Processing your request...'));
-    if (fileInfo) setTimeout(()=>steps.push(addThinkStep(`Analyzing ${fileInfo.name}...`)),400);
+    if (fileInfos.length) setTimeout(()=>steps.push(addThinkStep(`Analyzing ${fileInfos.map(f=>f.name).join(', ')}...`)),400);
   } else { showTyping(); }
 
   log('sending:', currentModel, text.slice(0,40));
@@ -1954,16 +2026,17 @@ async function sendMessage() {
   try {
     const apiModel = currentModel || DEFAULT_MODEL;
     let data;
-    if (savedFile) {
-      const history = (chat?.messages||[]).slice(0,-1).map(m=>({role:m.role,content:m.content}));
+    if (savedFiles.length) {
+      const history = histForApi(chat);
+      const lang = (localStorage.getItem('elyon_lang')||'en')==='ru' ? 'ru' : 'en';
       const res = await authFetch(`/api/file_b64`, {
         method:'POST', headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({model:apiModel,prompt:text||' ',file_name:savedFile.name,file_type:savedFile.mime,file_data:savedFile.base64,history}),
+        body:JSON.stringify({model:apiModel,prompt:text,lang,files:savedFiles.map(f=>({name:f.name,type:f.mime,data:f.base64})),history}),
         signal: controller.signal
       });
       data = await res.json();
     } else {
-      const history = (chat?.messages||[]).slice(0,-1).map(m=>({role:m.role,content:m.content}));
+      const history = histForApi(chat);
       const res = await authFetch(`/api/chat`, {
         method:'POST', headers:{'Content-Type':'application/json'},
         body:JSON.stringify({model:apiModel,messages:[...history,{role:'user',content:text}]}),
@@ -1972,19 +2045,23 @@ async function sendMessage() {
       data = await res.json();
     }
     steps.forEach(s=>s.remove()); hideTyping();
-    const reply = data.reply||data.error||'No response.';
+    const reply = data.reply;
     if (data.error==='daily_limit') {
       appendMessage('assistant','Daily message limit reached. Resets at midnight.');
     } else if (data.error==='token_limit') {
       appendMessage('assistant', `Daily token limit reached (${data.tier==='pro'?'Pro':'Free'} plan). Resets at 00:00 UTC.`);
     } else if (data.error==='already_generating') {
       appendMessage('assistant','A response is already being generated for this account. Please wait for it to finish.');
+    } else if (!reply) {
+      // Текст ошибки показываем, но НЕ сохраняем в историю чата как ответ ассистента — иначе он уходил бы модели
+      // в следующих запросах и портил ответы.
+      appendMessage('assistant', '⚠ ' + (data.error||'No response.'));
     } else {
       chat?.messages.push({role:'assistant',content:reply});
       appendMessage('assistant', reply);
       scheduleSave(chat);
     }
-    log('reply received, length:', reply.length);
+    log('reply received, length:', (reply||'').length);
   } catch(err) {
     steps.forEach(s=>s.remove()); hideTyping();
     if (err.name === 'AbortError') {

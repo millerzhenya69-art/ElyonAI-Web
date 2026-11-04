@@ -387,14 +387,17 @@ body::before {
 <script>
 // ── Config ────────────────────────────────────────────────────────
 const GOOGLE_CLIENT_ID = '468899724697-mct44qubsrdaps8ll6m4npv34k6jeucn.apps.googleusercontent.com';
-const TG_BOT_NAME      = 'Elyon_by_unkony_bot';
+let   TG_BOT_NAME      = 'elyonai_bot'; // fallback; актуальный username приходит с сервера (/api/bot_info)
 const BACKEND_URL      = 'https://elyon-ai-web.vercel.app/api/relay';
 let   TG_BOT_ID        = '8901631697'; // fallback hardcoded
 
 // Обновляем bot_id с сервера (на случай если изменится)
 fetch(`${BACKEND_URL}/api/bot_info`, { signal: AbortSignal.timeout(5000) })
   .then(r => r.json())
-  .then(d => { if (d.bot_id) TG_BOT_ID = String(d.bot_id); })
+  .then(d => {
+    if (d.bot_id) TG_BOT_ID = String(d.bot_id);
+    if (d.username) TG_BOT_NAME = String(d.username);
+  })
   .catch(() => {});
 
 // ── Toast ─────────────────────────────────────────────────────────
@@ -574,7 +577,7 @@ async function handleGoogleAccessToken(accessToken) {
 }
 
 // ══ TELEGRAM AUTH ══════════════════════════════════════════════════
-// Bot ID для @Elyon_by_unkony_bot — получается из getMe
+// Bot ID/username (@elyonai_bot) — получается из getMe через /api/bot_info
 // Используем имя бота, Telegram сам резолвит ID через oauth.telegram.org
 // ══ TELEGRAM AUTH — через /auth в боте ════════════════════════════
 
