@@ -389,7 +389,7 @@ body::before {
 const GOOGLE_CLIENT_ID = '468899724697-mct44qubsrdaps8ll6m4npv34k6jeucn.apps.googleusercontent.com';
 let   TG_BOT_NAME      = 'elyonai_bot'; // fallback; актуальный username приходит с сервера (/api/bot_info)
 const BACKEND_URL      = 'https://elyon-ai-web.vercel.app/api/relay';
-let   TG_BOT_ID        = '8901631697'; // fallback hardcoded
+let   TG_BOT_ID        = '8826702478'; // fallback (elyonai_bot); актуальное значение приходит с /api/bot_info
 
 // Обновляем bot_id с сервера (на случай если изменится)
 fetch(`${BACKEND_URL}/api/bot_info`, { signal: AbortSignal.timeout(5000) })
