@@ -503,6 +503,8 @@ body, body * {
 .file-bar .fb-del:hover { color: #e07070; }
 .file-bar { flex-direction: column; align-items: stretch; gap: 5px; }
 .file-bar .fb-row { display: flex; align-items: center; gap: 7px; }
+a.ml { color: #e8dcc8; text-decoration: underline; text-underline-offset: 2px; word-break: break-all; }
+a.ml:hover { color: #fff; }
 .input-box {
   display: flex; align-items: flex-end; gap: 8px;
   background: var(--bg-input); border: 1px solid var(--border2);
@@ -1036,7 +1038,7 @@ button, a, .chip, .chat-item, .model-pill, .avatar, .nav-btn, .seg-btn, .theme-s
         <div class="pr-price">0 ₽ <span>/ month</span></div>
         <div class="pr-limit">◎ 3 быстрых бесплатных модели</div>
         <div class="pr-desc">Всегда бесплатно. Скорость и качество для каждого дня.</div>
-        <button class="pr-btn">Current plan</button>
+        <button class="pr-btn" id="pr-free-btn">Current plan</button>
       </div>
       <div class="pr-card featured">
         <div class="pr-tier">Pro</div>
@@ -1044,8 +1046,8 @@ button, a, .chip, .chat-item, .model-pill, .avatar, .nav-btn, .seg-btn, .theme-s
         <div class="pr-price">150 ₽ <span>/ month</span></div>
         <div class="pr-limit">◎ Глубокое рассуждение · высокий лимит</div>
         <div class="pr-desc">Одна подписка — доступ ко всем Pro-моделям сразу.</div>
-        <button class="pr-btn" onclick="openDonatePay()">Оплатить 150 ₽</button>
-        <button class="pr-btn-tg" onclick="openStarsPayment()">⭐ 50 Stars в Telegram</button>
+        <button class="pr-btn" id="pr-pro-btn" onclick="openDonatePay()">Оплатить 150 ₽</button>
+        <button class="pr-btn-tg" id="pr-pro-tg" onclick="openStarsPayment()">⭐ 50 Stars в Telegram</button>
       </div>
     </div>
   </div>
@@ -1235,6 +1237,7 @@ function openPanel(id) {
   document.getElementById(id).classList.add('show');
   log('openPanel', id);
   if (id === 'panel-profile') loadProfileData();
+  if (id === 'panel-pricing') { renderPricingState(); syncSubFromServer(); }
 }
 function closePanel(id) {
   document.getElementById(id).classList.remove('show');
@@ -1348,9 +1351,36 @@ async function syncSubFromServer() {
       u.sub_type = data.sub_type; u.has_sub = data.has_sub;
       localStorage.setItem('elyon_user', JSON.stringify(u));
       log('sub synced:', data.sub_type);
+      // подписка снята, а выбрана Pro-модель → возврат на Nova (сервер всё равно ответил бы 403)
+      if (!data.has_sub && PAID_MODELS.includes(currentModel)) {
+        currentModel = DEFAULT_MODEL;
+        document.querySelectorAll('.model-opt').forEach(o => o.classList.remove('active'));
+        document.getElementById('opt-' + DEFAULT_MODEL)?.classList.add('active');
+        const lbl = document.getElementById('model-label'); if (lbl) lbl.textContent = 'Elyon Nova';
+      }
+      renderPricingState();
     }
   } catch(e) { log('syncSub error:', e.message); }
 }
+
+// Pricing раньше был статичным: «Current plan» всегда стояло на Free, даже у Pro-пользователя (выглядело как
+// «Pro без подписки»), а у Pro показывались кнопки оплаты.
+function renderPricingState() {
+  const pro = !!getSessionUser().has_sub;
+  const f = document.getElementById('pr-free-btn');
+  const p = document.getElementById('pr-pro-btn');
+  const t = document.getElementById('pr-pro-tg');
+  if (!f || !p || !t) return;
+  f.textContent = pro ? 'Included' : 'Current plan';
+  if (pro) {
+    p.textContent = 'Current plan'; p.onclick = null; p.disabled = true; t.style.display = 'none';
+  } else {
+    p.textContent = 'Оплатить 150 ₽'; p.onclick = () => openDonatePay(); p.disabled = false; t.style.display = '';
+  }
+}
+// Статус подписки обновляется при возврате на вкладку и раз в минуту (выдача/снятие через админку или оплата в другом окне).
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncSubFromServer(); });
+setInterval(() => { if (!document.hidden) syncSubFromServer(); }, 60000);
 
 // ══════════════════════════════════════════════════════
 // CHAT PERSISTENCE
@@ -1835,6 +1865,10 @@ function renderMD(text) {
   const keepInline = html => { stash.push(html); return `\u0001${stash.length - 1}\u0001`; };
   h = h.replace(/```(\w*)\n?([\s\S]*?)```/g, (_,lang,code) => keepBlock(`<div class="cb"><div class="cl-bar">${lang?`<span class="cl">${lang}</span>`:'<span class="cl"></span>'}<button class="cb-copy" onclick="copyCodeBlock(this)" title="Copy code"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="5" width="9" height="9" rx="1.5"/><path d="M3.5 10.5h-1a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v1"/></svg><span>Copy</span></button></div><pre><code>${code.trim()}</code></pre></div>`));
   h = h.replace(/`([^`\n]+)`/g, (_, c) => keepInline(`<code class="ic">${c}</code>`));
+  // Ссылки: [текст](https://...) и голые https://... — только http/https (без javascript: и прочего), кавычки в URL исключены
+  // (нельзя выйти из атрибута href). Прячем в stash, чтобы _ и * в URL не становились курсивом/жирным.
+  h = h.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)"']+)\)/g, (_, t, u) => keepInline(`<a class="ml" href="${u}" target="_blank" rel="noopener noreferrer">${t}</a>`));
+  h = h.replace(/(^|[\s(])(https?:\/\/[^\s<)"']*[^\s<)"'.,;:!?])/g, (_, pre, u) => pre + keepInline(`<a class="ml" href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`));
   h = h.replace(/^### (.+)$/gm, '<h4 class="h3">$1</h4>');
   h = h.replace(/^## (.+)$/gm,  '<h3 class="h2">$1</h3>');
   h = h.replace(/^# (.+)$/gm,   '<h2 class="h1">$1</h2>');
