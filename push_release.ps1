@@ -1,4 +1,4 @@
-# push_release.ps1 — безопасно кладёт новые билды в downloads/ и пушит сайт.
+﻿# push_release.ps1 — безопасно кладёт новые билды в downloads/ и пушит сайт.
 #
 # Использование:
 #   .\push_release.ps1 -Version "1.0.2" -ArtifactsDir "C:\Users\Комп\Downloads\elyon-release"
@@ -79,7 +79,8 @@ $versionJsonPath = Join-Path $DownloadsDir "version.json"
 $json = Get-Content $versionJsonPath -Raw | ConvertFrom-Json
 $oldVersion = $json.version
 $json.version = $Version
-$json | ConvertTo-Json -Depth 5 | Set-Content -Path $versionJsonPath -Encoding utf8
+# Без BOM: Set-Content -Encoding utf8 в PowerShell 5.1 добавляет BOM, и jsonDecode в приложении падал бы на проверке обновлений.
+[IO.File]::WriteAllText($versionJsonPath, (($json | ConvertTo-Json -Depth 5) + "`r`n"), (New-Object System.Text.UTF8Encoding($false)))
 Write-Host "  Версия: $oldVersion -> $Version"
 
 Write-Host "`n== git add / commit / push ==" -ForegroundColor Cyan
