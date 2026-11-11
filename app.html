@@ -1708,11 +1708,13 @@ function cancelRecording() {
   if (recordingStream) { recordingStream.getTracks().forEach(t => t.stop()); recordingStream = null; }
   mediaRecorder = null;
   audioChunks = [];
+  renderFileBar(); // startRecording() прячет панель вложений на время записи, вложения (pendingFiles) при этом остаются
   log('voice recording cancelled');
 }
 
 async function onRecordingStop() {
   document.getElementById('rec-bar').style.display = 'none';
+  renderFileBar(); // вернуть панель вложений, спрятанную на время записи (иначе файлы «пропадают» с экрана)
   if (recordingStream) { recordingStream.getTracks().forEach(t => t.stop()); recordingStream = null; }
   const chunks = audioChunks; audioChunks = [];
   const mimeType = mediaRecorder ? mediaRecorder.mimeType : '';
