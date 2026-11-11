@@ -1125,6 +1125,23 @@ let saveTimer    = null;
 const BACKEND       = 'https://elyon-ai-web.vercel.app/api/relay';
 const PAID_MODELS   = ['elyon_sol','elyon_rune'];
 const DEFAULT_MODEL = 'elyon_nova';
+
+// Лимит тела запроса через прокси Vercel (~4,5 МБ, дальше 413 FUNCTION_PAYLOAD_TOO_LARGE). Сервер отдаёт рабочее значение
+// в /api/app-config -> limits.relay_max_body_bytes; пока конфиг не загрузился — значение по умолчанию.
+let APP_CONFIG = null;
+const RELAY_BODY_DEFAULT = 4000000;
+function relayLimit() {
+  const v = APP_CONFIG && APP_CONFIG.limits && APP_CONFIG.limits.relay_max_body_bytes;
+  return (typeof v === 'number' && v > 0) ? v : RELAY_BODY_DEFAULT;
+}
+async function loadAppConfig() {
+  try {
+    const res = await fetch(`${BACKEND}/api/app-config`);
+    if (!res.ok) return;
+    const d = await res.json();
+    if (d && d.ok !== false) APP_CONFIG = d;
+  } catch (e) { /* без конфига работаем на значениях по умолчанию */ }
+}
 const TG_BOT = 'elyonai_bot';
 const DONATEPAY_BASE = 'https://widget.donatepay.ru/widgets/page/43438cb958e3f4f2577d5e4c4f1449cc489d201fe7cd925dbd705feecac2b187';
 
@@ -1394,14 +1411,88 @@ function showSync(saving) {
   ind.classList.add('show');
   if (!saving) setTimeout(() => ind.classList.remove('show'), 2000);
 }
+// ── Сжатие изображений и лёгкая копия чата для сервера (лимит тела запроса через прокси, см. relayLimit) ──
+const IMG_SEND_MAX_SIDE = 1600, IMG_SEND_QUALITY = 0.82;   // фото, которое уходит модели
+const IMG_THUMB_SIDE = 480, IMG_THUMB_QUALITY = 0.72;     // миниатюра вложения в истории чата на сервере
+const IMG_GEN_SIDE = 720, IMG_GEN_QUALITY = 0.78;         // копия сгенерированной картинки в истории на сервере
+function loadImageSource(src) { // src: File/Blob или data-URL строка
+  return new Promise((resolve, reject) => {
+    const viaImg = () => {
+      const isStr = typeof src === 'string';
+      const url = isStr ? src : URL.createObjectURL(src);
+      const img = new Image();
+      img.onload  = () => { if (!isStr) URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = () => { if (!isStr) URL.revokeObjectURL(url); reject(new Error('image decode failed')); };
+      img.src = url;
+    };
+    if (typeof src !== 'string' && window.createImageBitmap) createImageBitmap(src).then(resolve, viaImg);
+    else viaImg();
+  });
+}
+async function renderJpegDataUrl(src, maxSide, quality) {
+  const im = await loadImageSource(src);
+  const w0 = im.naturalWidth || im.width, h0 = im.naturalHeight || im.height;
+  if (!w0 || !h0) throw new Error('empty image');
+  const k = Math.min(1, maxSide / Math.max(w0, h0));
+  const w = Math.max(1, Math.round(w0 * k)), h = Math.max(1, Math.round(h0 * k));
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); // JPEG без альфа-канала: прозрачность PNG/WebP → белый фон
+  ctx.drawImage(im, 0, 0, w, h);
+  if (im.close) im.close();
+  return cv.toDataURL('image/jpeg', quality);
+}
+// Миниатюра для серверной копии: owner[key] — data-URL. Кэш по объекту, чтобы не пересчитывать при каждом сохранении.
+const thumbCache = new WeakMap();
+async function thumbFor(owner, key, side, q) {
+  const src = owner[key];
+  if (typeof src !== 'string' || !src.startsWith('data:image/') || src.length < 60000) return src;
+  const hit = thumbCache.get(owner);
+  if (hit && hit.src === src) return hit.out;
+  let out = src;
+  try { const t = await renderJpegDataUrl(src, side, q); if (t.length < src.length) out = t; } catch {}
+  thumbCache.set(owner, { src, out });
+  return out;
+}
+// Копия чата для POST /api/chats: картинки — миниатюры; если всё равно больше лимита — убираем картинки
+// из самых старых сообщений (текст и имена файлов остаются). Локальный чат в памяти не меняется.
+async function buildChatPayload(chat) {
+  const limit = relayLimit() - 150000; // запас на служебные поля и заголовки
+  const msgs = [];
+  for (const m of (chat.messages || [])) {
+    const c = { ...m };
+    if (c.imageDataUrl) c.imageDataUrl = await thumbFor(m, 'imageDataUrl', IMG_GEN_SIDE, IMG_GEN_QUALITY);
+    if (Array.isArray(m.files)) {
+      c.files = [];
+      for (const f of m.files) c.files.push(f && f.dataUrl ? { ...f, dataUrl: await thumbFor(f, 'dataUrl', IMG_THUMB_SIDE, IMG_THUMB_QUALITY) } : f);
+    }
+    if (m.fileInfo && m.fileInfo.dataUrl) c.fileInfo = { ...m.fileInfo, dataUrl: await thumbFor(m.fileInfo, 'dataUrl', IMG_THUMB_SIDE, IMG_THUMB_QUALITY) };
+    msgs.push(c);
+  }
+  const payload = { chat_id: chat.id, title: chat.title, model: chat.model || currentModel, messages: msgs };
+  let total = new Blob([JSON.stringify(payload)]).size;
+  if (total > limit) {
+    const strip = (obj, key) => { if (obj && typeof obj[key] === 'string' && obj[key].length > 200) { total -= obj[key].length; delete obj[key]; } };
+    for (const c of msgs) {
+      if (total <= limit) break;
+      strip(c, 'imageDataUrl');
+      if (Array.isArray(c.files)) c.files = c.files.map(f => { if (!f) return f; const g = { ...f }; strip(g, 'dataUrl'); return g; });
+      if (c.fileInfo) { c.fileInfo = { ...c.fileInfo }; strip(c.fileInfo, 'dataUrl'); }
+    }
+    log('chat payload trimmed for relay limit, ~', total, 'bytes');
+  }
+  return payload;
+}
 async function saveChatToServer(chat) {
   const uid = getSessionUserId(); if (!uid) return;
   showSync(true);
   try {
+    const payload = await buildChatPayload(chat);
     const res = await authFetch(`/api/chats/${uid}`, {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ chat_id:chat.id, title:chat.title, model:chat.model||currentModel, messages:chat.messages })
+      body: JSON.stringify(payload)
     });
+    if (res && res.status === 413) log('saveChat: 413, chat too large even after trimming');
     // Чат «чистый» только если сервер ответил OK и пока шёл запрос не было новой правки.
     if (res && res.ok && !saveTimers[chat.id]) dirtyChats.delete(chat.id);
     showSync(false);
@@ -1492,7 +1583,9 @@ function switchChat(id, close=true) {
   msgs.innerHTML = '';
   if (chat && chat.messages.length > 0) {
     chatStarted = true;
-    chat.messages.forEach(m => m.imageDataUrl
+    chat.messages.forEach(m => (m.content==='[image]' && !m.imageDataUrl)
+      ? appendMessage('assistant', (localStorage.getItem('elyon_lang')||'en')==='ru' ? '🖼 Изображение не сохранено в истории' : '🖼 Image is not kept in history', false)
+      : m.imageDataUrl
       ? appendImageMessage(m.imageDataUrl, m.imagePrompt, false)
       : appendMessage(m.role, m.content, false, msgFiles(m)));
     msgs.classList.add('show');
@@ -1572,9 +1665,18 @@ function readPendingFile(file) {
     let mime = file.type;
     if (!mime||mime==='application/octet-stream') { const ext='.'+file.name.split('.').pop().toLowerCase(); mime=EXT_MIME[ext]||'text/plain'; }
     const reader = new FileReader();
-    reader.onload = ev => {
+    reader.onload = async ev => {
       const isImg = mime.startsWith('image/');
-      resolve({ file, base64: ev.target.result.split(',')[1], mime, name:file.name, size:file.size, dataUrl: isImg ? ev.target.result : null });
+      let dataUrl = isImg ? ev.target.result : null, size = file.size, name = file.name, outMime = mime;
+      // Фото сжимаем до 1600 px / JPEG: иначе base64 быстро упирается в лимит прокси (см. relayLimit). GIF/SVG не трогаем.
+      if (isImg && /^image\/(jpeg|png|webp)$/.test(mime)) {
+        try {
+          const small = await renderJpegDataUrl(file, IMG_SEND_MAX_SIDE, IMG_SEND_QUALITY);
+          const bytes = Math.round((small.length - small.indexOf(',') - 1) * 3 / 4);
+          if (bytes < file.size) { dataUrl = small; size = bytes; outMime = 'image/jpeg'; name = file.name.replace(/\.[^.\/\\]+$/, '') + '.jpg'; }
+        } catch (e) { log('image compress failed:', e.message); }
+      }
+      resolve({ file, base64: (dataUrl || ev.target.result).split(',')[1], mime: outMime, name, size, dataUrl: isImg ? dataUrl : null });
     };
     reader.onerror = () => resolve(null);
     reader.readAsDataURL(file);
@@ -1600,19 +1702,26 @@ async function handleFile(e) {
   if (limit === 1) pendingFiles = [];
   let room = limit - pendingFiles.length;
   let total = pendingFiles.reduce((s,f) => s + f.size, 0);
-  let skipped = 0, tooBig = 0;
+  let skipped = 0, tooBig = 0, tooBigRelay = 0;
+  const budget = relayLimit() - 300000; // запас под текст и историю чата в том же запросе
+  let totalB64 = pendingFiles.reduce((s,f) => s + (f.base64 ? f.base64.length : 0), 0);
   for (const file of picked) {
     if (room <= 0) { skipped++; continue; }
     if (file.size > MAX_FILE_BYTES) { tooBig++; continue; }
     if (total + file.size > MAX_TOTAL_BYTES) { tooBig++; continue; }
+    const isImgFile = /^image\//.test(file.type||'') || /\.(jpe?g|png|webp|gif|bmp|heic)$/i.test(file.name);
+    // Не-изображения не сжимаются: base64 ≈ 4/3 размера файла — отсекаем до чтения.
+    if (!isImgFile && file.size * 4 / 3 + totalB64 > budget) { tooBigRelay++; continue; }
     const pf = await readPendingFile(file);
     if (!pf) continue;
-    pendingFiles.push(pf); room--; total += file.size;
+    if (totalB64 + pf.base64.length > budget) { tooBigRelay++; continue; }
+    pendingFiles.push(pf); room--; total += file.size; totalB64 += pf.base64.length;
     log('file attached:', pf.name, pf.mime, fmtSize(pf.size));
   }
   renderFileBar(); updateSend();
   if (skipped && limit > 1) setAttachNote(ru ? `Максимум ${limit} вложения в одном сообщении` : `Max ${limit} attachments per message`);
   else if (skipped) setAttachNote(ru ? 'На бесплатном плане — одно вложение в сообщении (Pro — до 4)' : 'Free plan: 1 attachment per message (Pro: up to 4)');
+  else if (tooBigRelay) setAttachNote(ru ? `Вложения не помещаются в лимит отправки (около ${((budget)/1048576).toFixed(1)} МБ на сообщение). Фото сжимаются автоматически, для документов выберите файл поменьше` : `Attachments exceed the send limit (about ${((budget)/1048576).toFixed(1)} MB per message). Photos are compressed automatically; pick a smaller document`);
   else if (tooBig) setAttachNote(ru ? 'Файл слишком большой (до 20 МБ на файл, 30 МБ всего)' : 'File too large (20 MB per file, 30 MB total)');
 }
 function removeFile(i) {
@@ -1999,6 +2108,18 @@ function msgApiContent(m) {
 function histForApi(chat) {
   return (chat?.messages||[]).slice(0,-1).map(m=>({role:m.role,content:msgApiContent(m)})).filter(m=>m.content);
 }
+// Грубая оценка тела запроса (история уходит только текстом, вложения — base64) — для проверки до отправки.
+function estimateRelayBody(chat, text, files) {
+  let n = 2000 + (text||'').length * 2;
+  for (const m of (chat?.messages||[])) n += msgApiContent(m).length * 2 + 40;
+  for (const f of files) n += (f.base64||'').length + 200;
+  return n;
+}
+// Ответ сервера/прокси может не быть JSON (413 от Vercel) — не падаем в «Connection error», а показываем причину.
+async function readApiResponse(res) {
+  if (res.status === 413) return { error: 'payload_too_large' };
+  try { return await res.json(); } catch { return { error: 'bad_response' }; }
+}
 
 async function sendMessage() {
   if (isGenerating) return; // защита от повторной отправки через Enter поверх ещё не завершённой генерации
@@ -2025,6 +2146,18 @@ async function sendMessage() {
 
   const uid = getSessionUserId();
   if (!uid) { appendMessage('assistant','Session error. Please sign out and sign in again.'); return; }
+
+  // Проверка размера до отправки: прокси Vercel ответит 413 на тело больше relayLimit(). Ввод и вложения не теряем.
+  {
+    const chatPre = chats.find(c=>c.id===activeChatId);
+    if (estimateRelayBody(chatPre, text, pendingFiles) > relayLimit()) {
+      const ru = (localStorage.getItem('elyon_lang')||'en') === 'ru';
+      setAttachNote(pendingFiles.length
+        ? (ru ? 'Вложения слишком большие для отправки. Уберите что-нибудь или выберите файлы поменьше' : 'Attachments are too large to send. Remove some or pick smaller files')
+        : (ru ? 'История чата слишком большая. Начните новый чат' : 'This chat is too long to send. Start a new chat'));
+      return;
+    }
+  }
 
   if (!chatStarted) {
     chatStarted = true;
@@ -2070,7 +2203,7 @@ async function sendMessage() {
         body:JSON.stringify({model:apiModel,prompt:text,lang,files:savedFiles.map(f=>({name:f.name,type:f.mime,data:f.base64})),history}),
         signal: controller.signal
       });
-      data = await res.json();
+      data = await readApiResponse(res);
     } else {
       const history = histForApi(chat);
       const res = await authFetch(`/api/chat`, {
@@ -2078,11 +2211,14 @@ async function sendMessage() {
         body:JSON.stringify({model:apiModel,messages:[...history,{role:'user',content:text}]}),
         signal: controller.signal
       });
-      data = await res.json();
+      data = await readApiResponse(res);
     }
     steps.forEach(s=>s.remove()); hideTyping();
     const reply = data.reply;
-    if (data.error==='daily_limit') {
+    if (data.error==='payload_too_large') {
+      const ru = (localStorage.getItem('elyon_lang')||'en') === 'ru';
+      appendMessage('assistant', ru ? '⚠ Запрос слишком большой для отправки. Прикрепите файлы поменьше или начните новый чат.' : '⚠ The request is too large to send. Attach smaller files or start a new chat.');
+    } else if (data.error==='daily_limit') {
       appendMessage('assistant','Daily message limit reached. Resets at midnight.');
     } else if (data.error==='token_limit') {
       appendMessage('assistant', `Daily token limit reached (${data.tier==='pro'?'Pro':'Free'} plan). Resets at 00:00 UTC.`);
@@ -2518,6 +2654,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   renderChatList();
   loadChatsFromServer();
   syncSubFromServer();
+  loadAppConfig();
   log('boot complete');
 });
 
