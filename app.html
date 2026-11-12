@@ -399,7 +399,7 @@ body, body * {
   max-width: 72%; padding: 11px 15px;
   background: var(--card2); border: 1px solid var(--border);
   border-radius: 18px 18px 4px 18px;
-  font-size: 14px; line-height: 1.65; color: var(--text-primary);
+  font-size: var(--chat-fs, 14px); line-height: 1.65; color: var(--text-primary);
   white-space: pre-wrap; word-break: break-word;
   animation: slideRight 0.25s cubic-bezier(0.22,1,0.36,1) both;
 }
@@ -413,7 +413,7 @@ body, body * {
   flex-shrink: 0; margin-top: 3px; overflow: hidden;
 }
 .msg-ai-avatar img { width: 16px; height: 16px; opacity: 0.9; }
-.msg-ai-content { flex: 1; font-size: 14px; line-height: 1.8; color: var(--text-secondary); word-break: break-word; padding-top: 3px; }
+.msg-ai-content { flex: 1; font-size: var(--chat-fs, 14px); line-height: 1.8; color: var(--text-secondary); word-break: break-word; padding-top: 3px; }
 .msg-ai-content .ab { animation: fadeUp 0.32s cubic-bezier(0.22,1,0.36,1) both; }
 .msg-ai-content .ab:nth-child(1){animation-delay:.03s}
 .msg-ai-content .ab:nth-child(2){animation-delay:.08s}
@@ -516,12 +516,44 @@ a.ml:hover { color: #fff; }
 .input-ta {
   flex: 1; background: none; border: none; outline: none;
   color: var(--text-primary); font-family: var(--sans);
-  font-size: 15px; line-height: 1.55; resize: none;
+  font-size: calc(var(--chat-fs, 14px) + 1px); line-height: 1.55; resize: none;
   max-height: 160px; min-height: 22px;
   overflow-y: auto; scrollbar-width: none;
 }
 .input-ta::-webkit-scrollbar { display: none; }
 .input-ta::placeholder { color: var(--text-muted); }
+/* Экран техработ */
+.maint-screen {
+  position: fixed; inset: 0; z-index: 2000; display: none;
+  flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  padding: 32px 24px; text-align: center; background: var(--black);
+}
+.maint-screen.show { display: flex; animation: fadeUp .3s ease both; }
+.maint-logo { width: 56px; height: 56px; border-radius: 16px; background: var(--card2); border: 1px solid var(--border2); display: flex; align-items: center; justify-content: center; margin-bottom: 4px; }
+.maint-logo img { width: 30px; height: 30px; opacity: .9; animation: spin 6s linear infinite; }
+.maint-title { font-family: var(--serif); font-size: clamp(26px, 5vw, 38px); font-weight: 400; color: var(--text-primary); }
+.maint-text { max-width: 440px; font-size: 14px; line-height: 1.7; color: var(--text-secondary); white-space: pre-wrap; word-break: break-word; }
+.maint-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
+.maint-btn { padding: 10px 20px; border-radius: 12px; border: 1px solid var(--border2); background: none; color: var(--text-primary); font-family: var(--sans); font-size: 14px; cursor: pointer; transition: background .15s, opacity .15s; }
+.maint-btn:hover { background: rgba(128,128,128,0.10); }
+.maint-btn.primary { background: var(--beige); color: var(--black); border-color: transparent; }
+.maint-btn.primary:hover { opacity: .9; background: var(--beige); }
+.maint-status { font-size: 12px; color: var(--text-muted); min-height: 16px; }
+
+/* Кнопка «к последнему сообщению»: появляется, когда чат прокручен вверх */
+.scroll-down {
+  position: absolute; left: 50%; bottom: calc(100% - 6px);
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--card2); border: 1px solid var(--border2); color: var(--text-primary);
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  box-shadow: var(--shadow);
+  opacity: 0; pointer-events: none; transform: translate(-50%, 8px);
+  transition: opacity .18s, transform .18s, background .12s;
+  -webkit-tap-highlight-color: transparent;
+}
+.scroll-down.show { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
+.scroll-down:hover { background: var(--card); }
+.scroll-down:active { transform: translate(-50%, 1px) scale(.95); }
 .input-actions { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
 .ia-btn {
   width: 33px; height: 33px; border-radius: 9px; border: none;
@@ -884,8 +916,23 @@ button, a, .chip, .chat-item, .model-pill, .avatar, .nav-btn, .seg-btn, .theme-s
   <!-- Messages -->
   <div class="messages" id="messages"></div>
 
+  <!-- Maintenance -->
+  <div class="maint-screen" id="maint-screen" role="alert">
+    <div class="maint-logo"><img src="elyon_logo.png" alt=""></div>
+    <div class="maint-title" id="maint-title"></div>
+    <div class="maint-text" id="maint-text"></div>
+    <div class="maint-actions">
+      <button class="maint-btn primary" id="maint-retry" onclick="recheckMaintenance()"></button>
+      <button class="maint-btn" id="maint-owner" style="display:none" onclick="dismissMaintenance()"></button>
+    </div>
+    <div class="maint-status" id="maint-status"></div>
+  </div>
+
   <!-- Input -->
   <div class="input-wrap centered" id="input-wrap">
+    <button class="scroll-down" id="scroll-down" title="Scroll to latest message" aria-label="Scroll to latest message" onclick="scrollToBottom()">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v10M8 13l-4-4M8 13l4-4"/></svg>
+    </button>
     <div id="file-bar" style="display:none" class="file-bar"></div>
     <div id="rec-bar" style="display:none" class="rec-bar">
       <span class="rec-dot"></span>
@@ -947,8 +994,8 @@ button, a, .chip, .chat-item, .model-pill, .avatar, .nav-btn, .seg-btn, .theme-s
       <div class="s-row">
         <div><div class="s-row-label" id="lbl-fontsize">Font size</div></div>
         <div class="segment" id="seg-fontsize">
-          <button class="seg-btn on" onclick="setFontSize('small',this)">S</button>
-          <button class="seg-btn" onclick="setFontSize('medium',this)">M</button>
+          <button class="seg-btn" onclick="setFontSize('small',this)">S</button>
+          <button class="seg-btn on" onclick="setFontSize('medium',this)">M</button>
           <button class="seg-btn" onclick="setFontSize('large',this)">L</button>
         </div>
       </div>
@@ -1136,12 +1183,52 @@ function relayLimit() {
 }
 async function loadAppConfig() {
   try {
-    const res = await fetch(`${BACKEND}/api/app-config`);
+    const res = await fetch(`${BACKEND}/api/app-config`, { cache: 'no-store' });
     if (!res.ok) return;
     const d = await res.json();
     if (d && d.ok !== false) APP_CONFIG = d;
   } catch (e) { /* без конфига работаем на значениях по умолчанию */ }
+  applyMaintenance();
 }
+
+// ── Экран «Идут технические работы» (флаг maintenance из /api/app-config) ──
+// Владелец может продолжить (сервер пропускает его при техработах). Пока работы идут, конфиг перепроверяется
+// каждые 30 с, и экран сам исчезает; в обычном режиме — при возврате на вкладку и раз в 5 минут.
+let maintDismissed = false, maintTimer = null;
+const MAINT_TXT = {
+  en: { title:'Maintenance in progress', body:'Elyon is temporarily unavailable while we make improvements. Please check back soon.',
+        retry:'Check again', owner:'Continue as owner', still:'Still under maintenance', checking:'Checking…' },
+  ru: { title:'Идут технические работы', body:'Elyon временно недоступен: мы улучшаем сервис. Загляните позже.',
+        retry:'Проверить снова', owner:'Продолжить как владелец', still:'Работы ещё идут', checking:'Проверяем…' }
+};
+function applyMaintenance() {
+  const el = document.getElementById('maint-screen');
+  if (!el) return;
+  const on = !!(APP_CONFIG && APP_CONFIG.maintenance);
+  const lang = (localStorage.getItem('elyon_lang') || 'en') === 'ru' ? 'ru' : 'en';
+  const t = MAINT_TXT[lang];
+  let owner = false;
+  try { owner = isOwner(); } catch {}
+  document.getElementById('maint-title').textContent = t.title;
+  document.getElementById('maint-text').textContent = (APP_CONFIG && APP_CONFIG.maintenance_message) || t.body;
+  document.getElementById('maint-retry').textContent = t.retry;
+  const ob = document.getElementById('maint-owner');
+  ob.textContent = t.owner;
+  ob.style.display = owner ? '' : 'none';
+  el.classList.toggle('show', on && !maintDismissed);
+  if (on && !maintTimer) maintTimer = setInterval(loadAppConfig, 30000);
+  if (!on && maintTimer) { clearInterval(maintTimer); maintTimer = null; }
+}
+async function recheckMaintenance() {
+  const lang = (localStorage.getItem('elyon_lang') || 'en') === 'ru' ? 'ru' : 'en';
+  const st = document.getElementById('maint-status');
+  st.textContent = MAINT_TXT[lang].checking;
+  await loadAppConfig();
+  st.textContent = (APP_CONFIG && APP_CONFIG.maintenance) ? MAINT_TXT[lang].still : '';
+}
+function dismissMaintenance() { maintDismissed = true; applyMaintenance(); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) loadAppConfig(); });
+setInterval(() => { if (!document.hidden && !maintTimer) loadAppConfig(); }, 300000);
 const TG_BOT = 'elyonai_bot';
 const DONATEPAY_BASE = 'https://widget.donatepay.ru/widgets/page/43438cb958e3f4f2577d5e4c4f1449cc489d201fe7cd925dbd705feecac2b187';
 
@@ -2325,11 +2412,45 @@ function setTheme(theme, el) {
   localStorage.setItem('elyon_theme', theme);
   log('theme:', theme);
 }
-function setFontSize(size, el) {
-  document.getElementById('seg-fontsize').querySelectorAll('.seg-btn').forEach(b=>b.classList.remove('on'));
-  el.classList.add('on');
-  document.body.style.fontSize = {small:'13px',medium:'15px',large:'17px'}[size];
+// Размер шрифта чата: раньше менялся только body, а у текста сообщений был свой фиксированный px — ничего не менялось.
+// Теперь через CSS-переменную --chat-fs (сообщения + поле ввода), сохраняется в localStorage.
+const FONT_SIZES = { small:'13px', medium:'14px', large:'16px' };
+function applyFontSize(size) {
+  if (!FONT_SIZES[size]) size = 'medium';
+  document.documentElement.style.setProperty('--chat-fs', FONT_SIZES[size]);
+  const idx = { small:0, medium:1, large:2 }[size];
+  document.querySelectorAll('#seg-fontsize .seg-btn').forEach((b,i) => b.classList.toggle('on', i === idx));
+  return size;
 }
+function setFontSize(size) {
+  size = applyFontSize(size);
+  try { localStorage.setItem('elyon_fontsize', size); } catch {}
+  log('font size:', size);
+}
+function initFontSize() {
+  let s = 'medium';
+  try { s = localStorage.getItem('elyon_fontsize') || 'medium'; } catch {}
+  applyFontSize(s);
+}
+
+// Кнопка «к последнему сообщению»
+function updateScrollBtn() {
+  const msgs = document.getElementById('messages'), btn = document.getElementById('scroll-down');
+  if (!msgs || !btn) return;
+  const away = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight > 200;
+  btn.classList.toggle('show', away && msgs.classList.contains('show'));
+}
+function scrollToBottom() {
+  const msgs = document.getElementById('messages');
+  if (msgs) msgs.scrollTo({ top: msgs.scrollHeight, behavior: 'smooth' });
+}
+(function initScrollBtn() {
+  const msgs = document.getElementById('messages');
+  if (!msgs) return;
+  msgs.addEventListener('scroll', updateScrollBtn, { passive: true });
+  new MutationObserver(updateScrollBtn).observe(msgs, { childList: true, attributes: true, attributeFilter: ['class'] });
+  window.addEventListener('resize', updateScrollBtn);
+})();
 function setLang(lang, el) {
   document.getElementById('seg-lang').querySelectorAll('.seg-btn').forEach(b=>b.classList.remove('on'));
   el.classList.add('on');
@@ -2583,6 +2704,7 @@ function initTheme() {
   document.querySelectorAll('.theme-sw').forEach(s=>s.classList.remove('on'));
   document.getElementById(map[saved])?.classList.add('on');
   log('theme init:', saved);
+  initFontSize();
 }
 
 function initLang() {
