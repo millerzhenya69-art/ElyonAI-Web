@@ -3,6 +3,11 @@
 # Использование:
 #   .\push_release.ps1 -Version "1.0.2" -ArtifactsDir "C:\Users\Комп\Downloads\elyon-release"
 #
+# Перед запуском создай описание релиза release_notes\<Version>.json (его показывает приложение в окне обновления):
+#   { "ru": ["что нового 1", "что нового 2"], "en": ["what's new 1", "what's new 2"] }
+# Скрипт также считает SHA-256 всех файлов: пишет их в downloads\version.json (поле sha256) и downloads\SHA256SUMS.txt
+# (сайт показывает их в блоке «Verify your download»).
+#
 # Ожидает, что в ArtifactsDir лежат файлы (имена ГИБКИЕ — скрипт сам находит по
 # расширению/шаблону, чтобы не зависеть от точных имён, которые раздаёт GitHub Actions):
 #   *.zip                (Windows)
@@ -13,7 +18,8 @@
 
 param(
     [Parameter(Mandatory=$true)][string]$Version,
-    [Parameter(Mandatory=$true)][string]$ArtifactsDir
+    [Parameter(Mandatory=$true)][string]$ArtifactsDir,
+    [string]$NotesFile = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -24,6 +30,19 @@ if ($Version -notmatch '^\d+\.\d+(\.\d+)?$') {
     Write-Error "Версия '$Version' не похожа на номер версии (ожидалось что-то вроде 1.0.2 или 2.0). Прервано."
     exit 1
 }
+
+# Описание релиза для окна «Доступно обновление» в приложении (обязательно: без него прерываемся, ничего не меняя).
+if (-not $NotesFile) { $NotesFile = Join-Path $RepoDir "release_notes\$Version.json" }
+if (-not (Test-Path $NotesFile)) {
+    Write-Error "Нет описания релиза: $NotesFile. Создай файл вида { ""ru"": [""..."" ], ""en"": [""..."" ] } (что изменилось в этой версии) и запусти снова. Прервано, ничего не изменено."
+    exit 1
+}
+$notes = Get-Content $NotesFile -Raw -Encoding UTF8 | ConvertFrom-Json
+if (-not $notes.ru -or -not $notes.en -or @($notes.ru).Count -eq 0 -or @($notes.en).Count -eq 0) {
+    Write-Error "В $NotesFile должны быть непустые списки ru и en. Прервано, ничего не изменено."
+    exit 1
+}
+Write-Host "Описание релиза: ru=$(@($notes.ru).Count) пунктов, en=$(@($notes.en).Count) пунктов ($NotesFile)" -ForegroundColor Cyan
 
 # Карта: целевое имя файла в downloads/ -> паттерн поиска в ArtifactsDir
 $FileMap = @{
@@ -74,19 +93,41 @@ foreach ($target in $resolved.Keys) {
     Write-Host "  Скопировано: $target"
 }
 
+Write-Host "`n== Считаю SHA-256 ==" -ForegroundColor Cyan
+$KeyMap = [ordered]@{
+    "windows"       = "elyon-ai-windows.zip"
+    "android_arm64" = "elyon-ai-android-arm64.apk"
+    "android_arm32" = "elyon-ai-android-arm32.apk"
+    "linux"         = "elyon-ai-linux.tar.gz"
+    "macos"         = "elyon-ai-macos.dmg"
+}
+$hashes = [ordered]@{}
+$sumsLines = @()
+foreach ($key in $KeyMap.Keys) {
+    $name = $KeyMap[$key]
+    $h = (Get-FileHash -Path (Join-Path $DownloadsDir $name) -Algorithm SHA256).Hash.ToLower()
+    $hashes[$key] = $h
+    $sumsLines += "$h *$name"
+    Write-Host "  $name  $h"
+}
+# Формат совместим с `sha256sum -c` / `shasum -a 256 -c`; без BOM, переводы строк LF.
+[IO.File]::WriteAllText((Join-Path $DownloadsDir "SHA256SUMS.txt"), (($sumsLines -join "`n") + "`n"), (New-Object System.Text.UTF8Encoding($false)))
+
 Write-Host "`n== Обновляю downloads/version.json ==" -ForegroundColor Cyan
 $versionJsonPath = Join-Path $DownloadsDir "version.json"
 $json = Get-Content $versionJsonPath -Raw | ConvertFrom-Json
 $oldVersion = $json.version
 $json.version = $Version
+$json | Add-Member -NotePropertyName sha256 -NotePropertyValue ([pscustomobject]$hashes) -Force
+$json | Add-Member -NotePropertyName notes -NotePropertyValue ([pscustomobject]@{ ru = @($notes.ru); en = @($notes.en) }) -Force
 # Без BOM: Set-Content -Encoding utf8 в PowerShell 5.1 добавляет BOM, и jsonDecode в приложении падал бы на проверке обновлений.
-[IO.File]::WriteAllText($versionJsonPath, (($json | ConvertTo-Json -Depth 5) + "`r`n"), (New-Object System.Text.UTF8Encoding($false)))
+[IO.File]::WriteAllText($versionJsonPath, (($json | ConvertTo-Json -Depth 6) + "`r`n"), (New-Object System.Text.UTF8Encoding($false)))
 Write-Host "  Версия: $oldVersion -> $Version"
 
 Write-Host "`n== git add / commit / push ==" -ForegroundColor Cyan
 Push-Location $RepoDir
 try {
-    & git add downloads/
+    & git add downloads/ release_notes/
     & git commit -m "release: v$Version"
     & git push
 } finally {

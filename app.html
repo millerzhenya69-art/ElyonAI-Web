@@ -818,13 +818,6 @@ button, a, .chip, .chat-item, .model-pill, .avatar, .nav-btn, .seg-btn, .theme-s
     </div>
     <span class="model-badge">FREE</span>
   </div>
-  <div class="model-opt" id="opt-elyon_nox" aria-disabled="true" title="Temporarily unavailable" style="opacity:.45;cursor:not-allowed">
-    <div>
-      <div class="model-opt-name">🌌 Elyon Nox</div>
-      <div class="model-opt-desc">Temporarily unavailable</div>
-    </div>
-    <span class="model-badge">OFF</span>
-  </div>
   <div class="model-opt" id="opt-elyon_sage" onclick="selectModel('elyon_sage','Elyon Sage',this)">
     <div>
       <div class="model-opt-name">🦉 Elyon Sage</div>
@@ -1081,9 +1074,9 @@ button, a, .chip, .chat-item, .model-pill, .avatar, .nav-btn, .seg-btn, .theme-s
     <div class="pr-grid">
       <div class="pr-card">
         <div class="pr-tier">Free</div>
-        <div class="pr-name">Elyon Nova / Nox / Sage</div>
+        <div class="pr-name">Elyon Nova / Sage</div>
         <div class="pr-price">0 ₽ <span>/ month</span></div>
-        <div class="pr-limit">◎ 3 быстрых бесплатных модели</div>
+        <div class="pr-limit">◎ 2 быстрые бесплатные модели</div>
         <div class="pr-desc">Всегда бесплатно. Скорость и качество для каждого дня.</div>
         <button class="pr-btn" id="pr-free-btn">Current plan</button>
       </div>
@@ -1180,6 +1173,11 @@ const RELAY_BODY_DEFAULT = 4000000;
 function relayLimit() {
   const v = APP_CONFIG && APP_CONFIG.limits && APP_CONFIG.limits.relay_max_body_bytes;
   return (typeof v === 'number' && v > 0) ? v : RELAY_BODY_DEFAULT;
+}
+// Размер куска для загрузки больших вложений частями (/api/upload/*). 0 — сервер не поддерживает (старый сервер или конфиг ещё не загружен).
+function uploadChunkSize() {
+  const v = APP_CONFIG && APP_CONFIG.limits && APP_CONFIG.limits.upload_chunk_bytes;
+  return (typeof v === 'number' && v >= 65536) ? v : 0;
 }
 async function loadAppConfig() {
   try {
@@ -1361,7 +1359,7 @@ async function loadProfileData() {
       subDesc.textContent = (d.sub_until && d.sub_until !== 'none') ? `До ${d.sub_until}` : 'Активна';
     } else {
       subEl.textContent = 'Free';
-      subDesc.textContent = 'Elyon Nova · Nox · Sage';
+      subDesc.textContent = 'Elyon Nova · Sage';
     }
     if (d.token_usage && d.token_limits) renderTokenUsage(d.token_usage, d.token_limits);
     // "Messages today" раньше было статично "0 / 15" в разметке — теперь берётся из ответа /api/user и учитывает Pro-лимит 30.
@@ -1791,6 +1789,7 @@ async function handleFile(e) {
   let total = pendingFiles.reduce((s,f) => s + f.size, 0);
   let skipped = 0, tooBig = 0, tooBigRelay = 0;
   const budget = relayLimit() - 300000; // запас под текст и историю чата в том же запросе
+  const chunked = uploadChunkSize() > 0; // большие файлы уйдут частями при отправке, лимит прокси к ним не применяется
   let totalB64 = pendingFiles.reduce((s,f) => s + (f.base64 ? f.base64.length : 0), 0);
   for (const file of picked) {
     if (room <= 0) { skipped++; continue; }
@@ -1798,10 +1797,10 @@ async function handleFile(e) {
     if (total + file.size > MAX_TOTAL_BYTES) { tooBig++; continue; }
     const isImgFile = /^image\//.test(file.type||'') || /\.(jpe?g|png|webp|gif|bmp|heic)$/i.test(file.name);
     // Не-изображения не сжимаются: base64 ≈ 4/3 размера файла — отсекаем до чтения.
-    if (!isImgFile && file.size * 4 / 3 + totalB64 > budget) { tooBigRelay++; continue; }
+    if (!chunked && !isImgFile && file.size * 4 / 3 + totalB64 > budget) { tooBigRelay++; continue; }
     const pf = await readPendingFile(file);
     if (!pf) continue;
-    if (totalB64 + pf.base64.length > budget) { tooBigRelay++; continue; }
+    if (!chunked && totalB64 + pf.base64.length > budget) { tooBigRelay++; continue; }
     pendingFiles.push(pf); room--; total += file.size; totalB64 += pf.base64.length;
     log('file attached:', pf.name, pf.mime, fmtSize(pf.size));
   }
@@ -2208,6 +2207,47 @@ async function readApiResponse(res) {
   try { return await res.json(); } catch { return { error: 'bad_response' }; }
 }
 
+// Какие вложения слать inline (base64 в теле), а какие загрузить частями, чтобы тело не превысило лимит прокси.
+// Сначала в загрузку уходят самые большие файлы. ok=false — не помещается даже так (или сервер не умеет по частям).
+function planFileUpload(chat, text, files) {
+  const upload = new Set();
+  if (estimateRelayBody(chat, text, files) <= relayLimit()) return { ok: true, upload };
+  if (!uploadChunkSize()) return { ok: false, upload };
+  const order = files.map((_, i) => i).sort((a, b) => (files[b].base64 || '').length - (files[a].base64 || '').length);
+  for (const i of order) {
+    upload.add(i);
+    if (estimateRelayBody(chat, text, files.filter((_, k) => !upload.has(k))) <= relayLimit()) return { ok: true, upload };
+  }
+  return { ok: estimateRelayBody(chat, text, []) <= relayLimit(), upload };
+}
+function uploadErr(status) { const e = new Error('upload_failed ' + status); e.uploadFailed = true; e.status = status; return e; }
+// Загрузка файла кусками: init -> куски по chunk_size сырых байт (до 3 попыток на кусок) -> complete. Возвращает upload_id для /api/file_b64.
+async function uploadFileChunked(pf, signal) {
+  const blob = await (await fetch(`data:${pf.mime || 'application/octet-stream'};base64,${pf.base64}`)).blob();
+  const initRes = await authFetch('/api/upload/init', { method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ name: pf.name, type: pf.mime, size: blob.size }), signal });
+  const init = await readApiResponse(initRes);
+  if (!initRes.ok || !init.upload_id) throw uploadErr(initRes.status);
+  const size = init.chunk_size || uploadChunkSize();
+  for (let i = 0; i < init.chunks; i++) {
+    const part = blob.slice(i * size, (i + 1) * size);
+    let ok = false, status = 0;
+    for (let attempt = 0; attempt < 3 && !ok; attempt++) {
+      try {
+        const r = await authFetch(`/api/upload/${init.upload_id}/${i}`, { method:'POST', headers:{'Content-Type':'application/octet-stream'}, body: part, signal });
+        status = r.status;
+        if (r.ok) ok = true;
+        else if (![429, 500, 502, 503, 504].includes(r.status)) break;   // повтор имеет смысл только при временных сбоях
+      } catch (e) { if (e.name === 'AbortError') throw e; }
+      if (!ok) await new Promise(res => setTimeout(res, 600 * (attempt + 1)));
+    }
+    if (!ok) throw uploadErr(status);
+  }
+  const done = await authFetch(`/api/upload/${init.upload_id}/complete`, { method:'POST', signal });
+  if (!done.ok) throw uploadErr(done.status);
+  return init.upload_id;
+}
+
 async function sendMessage() {
   if (isGenerating) return; // защита от повторной отправки через Enter поверх ещё не завершённой генерации
   const input = document.getElementById('input');
@@ -2235,9 +2275,12 @@ async function sendMessage() {
   if (!uid) { appendMessage('assistant','Session error. Please sign out and sign in again.'); return; }
 
   // Проверка размера до отправки: прокси Vercel ответит 413 на тело больше relayLimit(). Ввод и вложения не теряем.
+  // Большие вложения уходят отдельно, частями (planFileUpload), поэтому ошибка только если не помещается и так.
+  let uploadPlan = { ok: true, upload: new Set() };
   {
     const chatPre = chats.find(c=>c.id===activeChatId);
-    if (estimateRelayBody(chatPre, text, pendingFiles) > relayLimit()) {
+    uploadPlan = planFileUpload(chatPre, text, pendingFiles);
+    if (!uploadPlan.ok) {
       const ru = (localStorage.getItem('elyon_lang')||'en') === 'ru';
       setAttachNote(pendingFiles.length
         ? (ru ? 'Вложения слишком большие для отправки. Уберите что-нибудь или выберите файлы поменьше' : 'Attachments are too large to send. Remove some or pick smaller files')
@@ -2285,9 +2328,18 @@ async function sendMessage() {
     if (savedFiles.length) {
       const history = histForApi(chat);
       const lang = (localStorage.getItem('elyon_lang')||'en')==='ru' ? 'ru' : 'en';
+      const filePayload = [];
+      for (let i = 0; i < savedFiles.length; i++) {
+        const f = savedFiles[i];
+        if (uploadPlan.upload.has(i)) {
+          const ru0 = (localStorage.getItem('elyon_lang')||'en') === 'ru';
+          steps.push(addThinkStep(ru0 ? `Загружаю ${f.name}...` : `Uploading ${f.name}...`));
+          filePayload.push({ name:f.name, type:f.mime, upload_id: await uploadFileChunked(f, controller.signal) });
+        } else filePayload.push({ name:f.name, type:f.mime, data:f.base64 });
+      }
       const res = await authFetch(`/api/file_b64`, {
         method:'POST', headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({model:apiModel,prompt:text,lang,files:savedFiles.map(f=>({name:f.name,type:f.mime,data:f.base64})),history}),
+        body:JSON.stringify({model:apiModel,prompt:text,lang,files:filePayload,history}),
         signal: controller.signal
       });
       data = await readApiResponse(res);
@@ -2325,6 +2377,10 @@ async function sendMessage() {
     steps.forEach(s=>s.remove()); hideTyping();
     if (err.name === 'AbortError') {
       log('generation stopped by user');
+    } else if (err.uploadFailed) {
+      const ru = (localStorage.getItem('elyon_lang')||'en') === 'ru';
+      appendMessage('assistant', ru ? '⚠ Не удалось загрузить файл. Проверьте соединение и попробуйте ещё раз.' : '⚠ Could not upload the file. Check your connection and try again.');
+      log('upload error:', err.message);
     } else {
       appendMessage('assistant','Connection error. Please try again.');
       log('send error:', err.message);
@@ -2663,7 +2719,7 @@ async function admRemoveSub() {
 }
 async function admTestKeys() {
   const r=document.getElementById('adm-keys-result'); r.textContent='Testing...';
-  try{const res=await admFetch('/api/admin/test_keys');const d=await res.json();if(d.ok){const L={elyon_sol:'☀️ Sol',elyon_nova:'🌙 Nova',elyon_rune:'🪄 Rune',elyon_nox:'🌌 Nox',elyon_sage:'🦉 Sage',gemini_reserve:'🛡 Gemini reserve',elyon_image:'🎨 Image (Cloudflare)'};let txt='';for(const[tier,keys]of Object.entries(d.keys)){txt+=`${L[tier]||tier}:\n`;for(const k of keys){txt+=`  ${k.status==='ok'?'✅':(k.status==='exhausted'||k.status==='invalid')?'🔴':'⚠️'} ${k.key} → ${k.status}${k.detail&&k.status!=='ok'?' | '+String(k.detail).slice(0,110):''}\n`;}txt+='\n';}r.textContent=txt.trim();}else{r.textContent=`❌ ${d.error}`;}}catch(e){r.textContent=`❌ ${e.message}`;}
+  try{const res=await admFetch('/api/admin/test_keys');const d=await res.json();if(d.ok){const L={elyon_sol:'☀️ Sol',elyon_nova:'🌙 Nova',elyon_rune:'🪄 Rune',elyon_sage:'🦉 Sage',gemini_reserve:'🛡 Gemini reserve',elyon_image:'🎨 Image (Cloudflare)'};let txt='';for(const[tier,keys]of Object.entries(d.keys)){txt+=`${L[tier]||tier}:\n`;for(const k of keys){txt+=`  ${k.status==='ok'?'✅':(k.status==='exhausted'||k.status==='invalid')?'🔴':'⚠️'} ${k.key} → ${k.status}${k.detail&&k.status!=='ok'?' | '+String(k.detail).slice(0,110):''}\n`;}txt+='\n';}r.textContent=txt.trim();}else{r.textContent=`❌ ${d.error}`;}}catch(e){r.textContent=`❌ ${e.message}`;}
 }
 
 // ══════════════════════════════════════════════════════

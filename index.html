@@ -274,11 +274,58 @@
   </div>
 
   <p class="download-note">
-    Installers are distributed via <strong>GitHub Releases</strong> and signed where the platform requires it.
-    Windows SmartScreen may show a publisher warning on first run — this is expected for a new code-signing
-    certificate and will fade as installs accumulate reputation. Always download from this page or our official
-    <a href="https://t.me/elyon_ai_ru" target="_blank" style="color:var(--beige2)">Telegram channel</a> — never from third-party mirrors.
+    Elyon AI is published by <strong>Elyrion</strong>. The builds are not code-signed yet, so Chrome or Windows SmartScreen may say the file
+    is &ldquo;not commonly downloaded&rdquo; or comes from an &ldquo;unknown publisher&rdquo;. That is a reputation warning for a new app, not a virus
+    detection, and it fades as more people install it. Always download from this page or our official
+    <a href="https://t.me/elyon_ai_ru" target="_blank" style="color:var(--beige2)">Telegram channel</a> &mdash; never from third-party mirrors &mdash;
+    and compare the SHA-256 below if you want to be sure.
   </p>
+
+  <style>
+    .verify-box { margin: 18px auto 0; max-width: 760px; background: var(--off); border: 1px solid var(--border); border-radius: 14px; padding: 4px 22px; font-size: 13px; color: var(--muted); line-height: 1.7; }
+    .verify-box summary { cursor: pointer; padding: 14px 0; color: var(--beige2); font-size: 14px; }
+    .verify-box p { margin: 0 0 10px; }
+    .verify-box strong { color: var(--white); }
+    .verify-box code, .verify-box pre { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; color: var(--beige2); }
+    .verify-box pre { background: var(--black); border-radius: 8px; padding: 10px 12px; overflow-x: auto; margin: 8px 0 12px; }
+    .verify-box table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; }
+    .verify-box td { padding: 6px 8px 6px 0; border-top: 1px solid var(--border); vertical-align: top; }
+    .verify-box td.sha { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px; word-break: break-all; color: var(--beige2); user-select: all; }
+  </style>
+  <details class="verify-box" id="verify-box">
+    <summary>Got a browser warning? How to install and verify the file</summary>
+    <div>
+      <p><strong>Chrome:</strong> open the downloads panel, click the arrow next to the blocked file and choose <em>Keep</em> (Save anyway).</p>
+      <p><strong>Windows:</strong> unzip the archive, run <code>elyon_ai.exe</code>. If SmartScreen appears, click <em>More info</em> &rarr; <em>Run anyway</em>.</p>
+      <p><strong>Android:</strong> Chrome warns about every APK installed from outside Google Play. Choose <em>Keep</em>, then allow installing from this source when Android asks.</p>
+      <p><strong>macOS:</strong> the first time, right-click the app and choose <em>Open</em>.</p>
+      <div id="sha-section" style="display:none">
+        <p>SHA-256 of the files on this page (<span id="sha-version"></span>). Compare it with your download:</p>
+        <table id="sha-table"></table>
+        <pre>PowerShell:   Get-FileHash .\elyon-ai-windows.zip -Algorithm SHA256
+macOS/Linux:  shasum -a 256 elyon-ai-macos.dmg</pre>
+        <p>The same list as a file: <a href="downloads/SHA256SUMS.txt" style="color:var(--beige2)">SHA256SUMS.txt</a>.</p>
+      </div>
+    </div>
+  </details>
+  <script>
+    (function () {
+      fetch('downloads/version.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (v) {
+        if (!v || !v.sha256) return;
+        var names = { windows: 'Windows .zip', android_arm64: 'Android 64-bit .apk', android_arm32: 'Android 32-bit .apk', macos: 'macOS .dmg', linux: 'Linux .tar.gz' };
+        var table = document.getElementById('sha-table'), shown = 0;
+        Object.keys(names).forEach(function (k) {
+          if (!v.sha256[k]) return;
+          var tr = document.createElement('tr'), a = document.createElement('td'), b = document.createElement('td');
+          a.textContent = names[k]; b.textContent = v.sha256[k]; b.className = 'sha';
+          tr.appendChild(a); tr.appendChild(b); table.appendChild(tr); shown++;
+        });
+        if (!shown) return;
+        document.getElementById('sha-version').textContent = 'v' + v.version;
+        document.getElementById('sha-section').style.display = '';
+      }).catch(function () {});
+    })();
+  </script>
 </section>
 
 <hr class="divider">

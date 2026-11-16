@@ -1,0 +1,18 @@
+{
+  "ru": [
+    "Большие файлы (больше ~2,7 МБ) теперь отправляются: вложения загружаются частями.",
+    "Фото перед отправкой сжимаются; исправлена ошибка 413 «Server error» на Android.",
+    "Исправлено подключение без VPN у провайдеров, которые блокируют DNS.",
+    "Новый экран технических работ и экран обязательного обновления.",
+    "Кнопка «к последнему сообщению» в чате.",
+    "Модель Elyon Nox удалена: бесплатными остаются Nova и Sage."
+  ],
+  "en": [
+    "Large files (over ~2.7 MB) can now be sent: attachments are uploaded in parts.",
+    "Photos are compressed before sending; fixed the \"Server error 413\" on Android.",
+    "Fixed connecting without a VPN on providers that block DNS.",
+    "New maintenance screen and a required-update screen.",
+    "A \"jump to latest message\" button in the chat.",
+    "The Elyon Nox model was removed: Nova and Sage stay free."
+  ]
+}
