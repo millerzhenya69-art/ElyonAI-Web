@@ -1,10 +1,35 @@
 {
-    "version":  "1.1.0",
+    "version":  "1.3.0",
     "urls":  {
                  "windows":  "https://elyon-ai-web.vercel.app/downloads/elyon-ai-windows.zip",
                  "android_arm64":  "https://elyon-ai-web.vercel.app/downloads/elyon-ai-android-arm64.apk",
                  "android_arm32":  "https://elyon-ai-web.vercel.app/downloads/elyon-ai-android-arm32.apk",
                  "linux":  "https://elyon-ai-web.vercel.app/downloads/elyon-ai-linux.tar.gz",
                  "macos":  "https://elyon-ai-web.vercel.app/downloads/elyon-ai-macos.dmg"
-             }
+             },
+    "sha256":  {
+                   "windows":  "67b23c8384da05f94857b9b63b67a0f40e3c846c6bbe31626bdd9f187967ac6a",
+                   "android_arm64":  "ba5d6681e08a0f3033220aeaf95552561f992e7be19c9246fc285745e432f537",
+                   "android_arm32":  "8df8a28581bb49de8a66e1762652241db61776919eb90dce28246e08ba00b0c0",
+                   "linux":  "523aad096a8af92d73bd544b350972fb3d3f83a38a63058f440dbfbd125fffe7",
+                   "macos":  "7e6992e9fa5f978996c9dd24c61635d79f780cecafacb32a063c7f1e61ff7ddc"
+               },
+    "notes":  {
+                  "ru":  [
+                             "Большие файлы (больше ~2,7 МБ) теперь отправляются: вложения загружаются частями.",
+                             "Фото перед отправкой сжимаются; исправлена ошибка 413 «Server error» на Android.",
+                             "Исправлено подключение без VPN у провайдеров, которые блокируют DNS.",
+                             "Новый экран технических работ и экран обязательного обновления.",
+                             "Кнопка «к последнему сообщению» в чате.",
+                             "Модель Elyon Nox удалена: бесплатными остаются Nova и Sage."
+                         ],
+                  "en":  [
+                             "Large files (over ~2.7 MB) can now be sent: attachments are uploaded in parts.",
+                             "Photos are compressed before sending; fixed the \"Server error 413\" on Android.",
+                             "Fixed connecting without a VPN on providers that block DNS.",
+                             "New maintenance screen and a required-update screen.",
+                             "A \"jump to latest message\" button in the chat.",
+                             "The Elyon Nox model was removed: Nova and Sage stay free."
+                         ]
+              }
 }
