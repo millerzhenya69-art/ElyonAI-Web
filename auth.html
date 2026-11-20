@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Elyon AI — Sign in</title>
+<title data-i18n="auth.001">Elyon AI — Sign in</title>
+<link rel="icon" type="image/png" href="/assets/elyonai_logo_white_with_back.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 
@@ -68,14 +69,16 @@ body::before {
   position: relative;
   overflow: hidden;
 }
-.auth-brand::before {
-  content: '';
-  position: absolute;
-  bottom: -80px; right: -80px;
-  width: 360px; height: 360px;
-  background: radial-gradient(circle, rgba(232,221,208,0.05) 0%, transparent 65%);
+/* Фон левой панели: SVG с размытием, всё остальное содержимое — поверх него */
+.brand-bg {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  filter: blur(26px);
+  transform: scale(1.12); /* чтобы края размытия не просвечивали */
   pointer-events: none;
+  z-index: 0;
 }
+.auth-brand > *:not(.brand-bg) { position: relative; z-index: 1; }
 .brand-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
 .brand-logo img { width: 34px; height: 34px; }
 .brand-logo span { font-family: var(--serif); font-size: 20px; color: var(--white); }
@@ -84,9 +87,6 @@ body::before {
 .brand-title { font-family: var(--serif); font-size: clamp(32px, 3.5vw, 52px); font-weight: 400; line-height: 1.12; color: var(--white); margin-bottom: 24px; }
 .brand-title em { font-style: italic; color: var(--beige); }
 .brand-desc { font-size: 14px; font-weight: 300; color: var(--muted); line-height: 1.75; max-width: 340px; }
-.brand-stats { display: flex; gap: 32px; }
-.stat-num { font-family: var(--serif); font-size: 28px; color: var(--beige); line-height: 1; margin-bottom: 4px; }
-.stat-label { font-size: 12px; color: var(--muted); font-weight: 300; }
 
 /* ── Right form ── */
 .auth-form-wrap {
@@ -252,19 +252,37 @@ body::before {
 <div class="auth-wrap">
   <!-- Left brand -->
   <div class="auth-brand">
+    <!-- Фон: мягко размытый SVG из лепестков (отсылка к логотипу), вместо прежнего градиента -->
+    <svg class="brand-bg" viewBox="0 0 800 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+      <defs>
+        <radialGradient id="bgGlowA" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stop-color="#e8ddd0" stop-opacity="0.20"/>
+          <stop offset="1" stop-color="#e8ddd0" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="bgGlowB" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stop-color="#c9bfb3" stop-opacity="0.14"/>
+          <stop offset="1" stop-color="#c9bfb3" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <circle cx="120" cy="170" r="230" fill="url(#bgGlowB)"/>
+      <circle cx="620" cy="760" r="330" fill="url(#bgGlowA)"/>
+      <g transform="translate(590 740)" fill="#e8ddd0">
+        <ellipse cy="-150" rx="88" ry="215" opacity="0.13"/>
+        <ellipse cy="-150" rx="88" ry="215" opacity="0.10" transform="rotate(60)"/>
+        <ellipse cy="-150" rx="88" ry="215" opacity="0.13" transform="rotate(120)"/>
+        <ellipse cy="-150" rx="88" ry="215" opacity="0.10" transform="rotate(180)"/>
+        <ellipse cy="-150" rx="88" ry="215" opacity="0.13" transform="rotate(240)"/>
+        <ellipse cy="-150" rx="88" ry="215" opacity="0.10" transform="rotate(300)"/>
+      </g>
+    </svg>
     <a href="index.html" class="brand-logo">
-      <img src="elyon_logo.png" alt="Elyon">
+      <img src="/assets/elyonai_logo_white_free_back.png" alt="Elyon">
       <span>Elyon</span>
     </a>
     <div class="brand-body">
-      <p class="brand-tagline">Welcome back</p>
-      <h2 class="brand-title">Your <em>intelligence</em><br>layer awaits.</h2>
-      <p class="brand-desc">Sign in to continue your conversations, access your history, and unlock the full depth of Elyon AI.</p>
-    </div>
-    <div class="brand-stats">
-      <div class="stat"><div class="stat-num">4</div><div class="stat-label">AI models</div></div>
-      <div class="stat"><div class="stat-num">∞</div><div class="stat-label">Possibilities</div></div>
-      <div class="stat"><div class="stat-num">1</div><div class="stat-label">Account</div></div>
+      <p data-i18n="auth.002" class="brand-tagline">Welcome back</p>
+      <h2 data-i18n="auth.003" class="brand-title">Your <em>intelligence</em><br>layer awaits.</h2>
+      <p data-i18n="auth.004" class="brand-desc">Sign in to continue your conversations, access your history, and unlock the full depth of Elyon AI.</p>
     </div>
   </div>
 
@@ -273,18 +291,18 @@ body::before {
     <div class="auth-card">
 
       <a href="index.html" class="mobile-logo">
-        <img src="elyon_logo.png" alt="Elyon">
+        <img src="/assets/elyonai_logo_white_free_back.png" alt="Elyon">
         <span>Elyon</span>
       </a>
 
       <!-- Main form -->
       <div id="main-form">
-        <h1 class="auth-card-title">Sign <em>in</em></h1>
-        <p class="auth-card-sub">New to Elyon? Switch to sign up below.</p>
+        <h1 class="auth-card-title" data-i18n-skip>Sign <em>in</em></h1>
+        <p data-i18n="auth.005" class="auth-card-sub">New to Elyon? Switch to sign up below.</p>
 
         <div class="auth-tabs">
-          <button class="auth-tab active" onclick="switchTab('signin')">Sign in</button>
-          <button class="auth-tab" onclick="switchTab('signup')">Sign up</button>
+          <button data-i18n="auth.006" class="auth-tab active" onclick="switchTab('signin')">Sign in</button>
+          <button data-i18n="auth.007" class="auth-tab" onclick="switchTab('signup')">Sign up</button>
         </div>
 
         <!-- Social -->
@@ -297,7 +315,7 @@ body::before {
               <path d="M3.964 10.706A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.706V4.962H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.038l3.007-2.332z" fill="#FBBC05"/>
               <path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0 5.482 0 2.438 2.017.957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z" fill="#EA4335"/>
             </svg>
-            Continue with Google
+            <span data-i18n="auth.008">Continue with Google</span>
           </button>
 
           <!-- Telegram: наша кнопка запускает виджет -->
@@ -306,46 +324,46 @@ body::before {
               <circle cx="9" cy="9" r="9" fill="#229ED9"/>
               <path d="M4.04 8.8 13.13 5.2c.41-.15.77.1.63.72l-1.53 7.2c-.11.5-.42.62-.85.39L8.8 11.6l-1.16 1.12c-.13.13-.24.24-.49.24l.17-2.45L12.2 6.5c.22-.2-.05-.3-.34-.1L5.5 10.52 3.07 9.78c-.53-.17-.54-.53.1-.8z" fill="white"/>
             </svg>
-            Continue with Telegram — send /auth to bot
+            <span data-i18n="auth.009">Continue with Telegram — send /auth to bot</span>
           </button>
         </div>
 
-        <div class="form-divider"><span>or continue with email</span></div>
+        <div class="form-divider"><span data-i18n="auth.010">or continue with email</span></div>
 
         <!-- Sign in fields -->
         <div id="signin-fields">
           <div class="field" id="field-email">
-            <label>Email</label>
-            <input type="email" id="signin-email" placeholder="you@example.com" autocomplete="email">
-            <div class="field-error">Please enter a valid email address.</div>
+            <label data-i18n="auth.011">Email</label>
+            <input data-i18n-attr="placeholder:auth.012" type="email" id="signin-email" placeholder="you@example.com" autocomplete="email">
+            <div data-i18n="auth.013" class="field-error">Please enter a valid email address.</div>
           </div>
           <div class="field" id="field-password">
-            <label>Password</label>
+            <label data-i18n="auth.014">Password</label>
             <div class="field-pw">
               <input type="password" id="signin-password" placeholder="••••••••" autocomplete="current-password">
               <button class="pw-toggle" onclick="togglePw('signin-password', this)" type="button">👁</button>
             </div>
-            <div class="field-error">Password must be at least 8 characters.</div>
+            <div data-i18n="auth.015" class="field-error">Password must be at least 8 characters.</div>
           </div>
           <div class="forgot-row">
-            <a href="#" class="forgot-link" onclick="showForgot(event)">Forgot password?</a>
+            <a data-i18n="auth.016" href="#" class="forgot-link" onclick="showForgot(event)">Forgot password?</a>
           </div>
         </div>
 
         <!-- Sign up fields -->
         <div id="signup-fields" style="display:none">
           <div class="field-row">
-            <div class="field" id="field-fname"><label>First name</label><input type="text" id="signup-fname" placeholder="Alex"><div class="field-error">Required.</div></div>
-            <div class="field" id="field-lname"><label>Last name</label><input type="text" id="signup-lname" placeholder="Smith"><div class="field-error">Required.</div></div>
+            <div class="field" id="field-fname"><label data-i18n="auth.017">First name</label><input data-i18n-attr="placeholder:auth.018" type="text" id="signup-fname" placeholder="Alex"><div data-i18n="auth.019" class="field-error">Required.</div></div>
+            <div class="field" id="field-lname"><label data-i18n="auth.020">Last name</label><input data-i18n-attr="placeholder:auth.021" type="text" id="signup-lname" placeholder="Smith"><div data-i18n="auth.022" class="field-error">Required.</div></div>
           </div>
-          <div class="field" id="field-signup-email"><label>Email</label><input type="email" id="signup-email" placeholder="you@example.com"><div class="field-error">Please enter a valid email.</div></div>
+          <div class="field" id="field-signup-email"><label data-i18n="auth.023">Email</label><input data-i18n-attr="placeholder:auth.024" type="email" id="signup-email" placeholder="you@example.com"><div data-i18n="auth.025" class="field-error">Please enter a valid email.</div></div>
           <div class="field" id="field-signup-password">
-            <label>Password</label>
+            <label data-i18n="auth.026">Password</label>
             <div class="field-pw">
-              <input type="password" id="signup-password" placeholder="At least 8 characters">
+              <input data-i18n-attr="placeholder:auth.027" type="password" id="signup-password" placeholder="At least 8 characters">
               <button class="pw-toggle" onclick="togglePw('signup-password', this)" type="button">👁</button>
             </div>
-            <div class="field-error">Password must be at least 8 characters.</div>
+            <div data-i18n="auth.028" class="field-error">Password must be at least 8 characters.</div>
           </div>
         </div>
 
@@ -353,7 +371,7 @@ body::before {
           <span id="submit-text">Sign in</span>
         </button>
 
-        <p class="auth-terms">By continuing you agree to Elyon's
+        <p data-i18n="auth.029" class="auth-terms">By continuing you agree to Elyon's
           <a href="privacy.html?tab=terms" target="_blank">Terms of Service</a> and
           <a href="privacy.html" target="_blank">Privacy Policy</a>.</p>
       </div>
@@ -361,31 +379,38 @@ body::before {
       <!-- Verify email -->
       <div class="verify-screen" id="verify-screen">
         <div class="verify-icon">✉</div>
-        <h3>Check your inbox</h3>
-        <p>We sent a verification link to<br><strong id="verify-email-display">—</strong></p>
-        <button class="btn-resend" onclick="resendEmail()">Resend email</button><br>
-        <a href="#" class="back-link" onclick="showMain(event)">← Back to sign in</a>
+        <h3 data-i18n="auth.030">Check your inbox</h3>
+        <p><span data-i18n="auth.031">We sent a verification link to</span><br><strong id="verify-email-display">—</strong></p>
+        <button data-i18n="auth.032" class="btn-resend" onclick="resendEmail()">Resend email</button><br>
+        <a data-i18n="auth.033" href="#" class="back-link" onclick="showMain(event)">← Back to sign in</a>
       </div>
 
       <!-- Forgot password -->
       <div class="verify-screen" id="forgot-screen">
         <div class="verify-icon">🔑</div>
-        <h3>Reset password</h3>
-        <p>Enter your email and we'll send you a reset link.</p>
+        <h3 data-i18n="auth.034">Reset password</h3>
+        <p data-i18n="auth.035">Enter your email and we'll send you a reset link.</p>
         <div class="field" style="text-align:left; margin-bottom:16px">
-          <label>Email</label>
-          <input type="email" id="forgot-email" placeholder="you@example.com">
+          <label data-i18n="auth.036">Email</label>
+          <input data-i18n-attr="placeholder:auth.037" type="email" id="forgot-email" placeholder="you@example.com">
         </div>
-        <button class="btn-submit" onclick="handleForgot()" style="margin-bottom:12px">Send reset link</button>
-        <a href="#" class="back-link" onclick="showMain(event)">← Back to sign in</a>
+        <button data-i18n="auth.038" class="btn-submit" onclick="handleForgot()" style="margin-bottom:12px">Send reset link</button>
+        <a data-i18n="auth.039" href="#" class="back-link" onclick="showMain(event)">← Back to sign in</a>
       </div>
 
     </div>
   </div>
 </div>
 
+<!-- Переключатель языка RU/EN: словарь страницы + общий движок -->
+<script src="/i18n/auth.js"></script>
+<script src="/i18n.js"></script>
+
 <script>
 // ── Config ────────────────────────────────────────────────────────
+// Строки из JS переводятся через словарь i18n/auth.js; на английском вернётся исходный текст.
+const T = (key, text) => (window.ElyonI18n ? ElyonI18n.t(key, text) : text);
+
 const GOOGLE_CLIENT_ID = '468899724697-mct44qubsrdaps8ll6m4npv34k6jeucn.apps.googleusercontent.com';
 let   TG_BOT_NAME      = 'elyonai_bot'; // fallback; актуальный username приходит с сервера (/api/bot_info)
 const BACKEND_URL      = 'https://elyon-ai-web.vercel.app/api/relay';
@@ -409,7 +434,7 @@ function showToast(msg, type = '') {
 }
 
 // ── Loading overlay ───────────────────────────────────────────────
-function showLoading(text = 'Signing you in...') {
+function showLoading(text = T('auth.js.signingIn', 'Signing you in...')) {
   document.getElementById('loading-text').textContent = text;
   document.getElementById('auth-loading').classList.add('show');
 }
@@ -463,14 +488,14 @@ function handoffToApp(url) {
     'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px;text-align:center;';
   banner.innerHTML = `
     <div style="font-family:'Instrument Serif',Georgia,serif;font-size:26px;color:#f8f5f0;">
-      ✓ Signed in to Elyon AI
+      ${T('auth.js.signedIn', '✓ Signed in to Elyon AI')}
     </div>
     <div style="font-family:'DM Sans',sans-serif;font-size:14px;color:rgba(248,245,240,0.5);max-width:320px;">
-      If the app didn't open automatically, tap the button below.
+      ${T('auth.js.appHint', "If the app didn't open automatically, tap the button below.")}
     </div>
     <a href="${url}" style="font-family:'DM Sans',sans-serif;background:#e8ddd0;color:#0e0e0e;
       padding:14px 28px;border-radius:100px;text-decoration:none;font-size:14px;font-weight:500;">
-      Return to Elyon app
+      ${T('auth.js.returnApp', 'Return to Elyon app')}
     </a>`;
   document.body.appendChild(banner);
 }
@@ -522,7 +547,7 @@ function triggerGoogle() {
 })();
 
 async function handleGoogleAccessToken(accessToken) {
-  showLoading('Verifying with Google...');
+  showLoading(T('auth.js.verifyGoogle', 'Verifying with Google...'));
   const isNative = sessionStorage.getItem(GOOGLE_NATIVE_FLAG) === '1';
   sessionStorage.removeItem(GOOGLE_NATIVE_FLAG);
   try {
@@ -555,14 +580,14 @@ async function handleGoogleAccessToken(accessToken) {
         });
         handoffToApp(`elyonai://auth-callback?${cb.toString()}`);
       } else {
-        showToast('Welcome to Elyon!', 'success');
+        showToast(T('auth.js.welcome', 'Welcome to Elyon!'), 'success');
         setTimeout(() => saveSessionAndRedirect(data.user, data.token), 700);
       }
     } else {
       if (isNative) {
         handoffToApp(`elyonai://auth-callback?error=${encodeURIComponent(data.error || 'Google sign-in failed.')}`);
       } else {
-        showToast(data.error || 'Sign-in failed.', 'error');
+        showToast(data.error || T('auth.js.signInFailed', 'Sign-in failed.'), 'error');
       }
     }
   } catch (e) {
@@ -571,7 +596,7 @@ async function handleGoogleAccessToken(accessToken) {
     if (isNative) {
       handoffToApp(`elyonai://auth-callback?error=${encodeURIComponent('Network error. Try again.')}`);
     } else {
-      showToast('Network error. Try again.', 'error');
+      showToast(T('auth.js.network', 'Network error. Try again.'), 'error');
     }
   }
 }
@@ -583,7 +608,7 @@ async function handleGoogleAccessToken(accessToken) {
 
 function verifyTelegramToken(token, opts) {
   opts = opts || {};
-  showLoading('Signing in with Telegram...');
+  showLoading(T('auth.js.signingTelegram', 'Signing in with Telegram...'));
   fetch(`${BACKEND_URL}/api/auth/telegram_token`, {
     method:  'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -613,14 +638,14 @@ function verifyTelegramToken(token, opts) {
         });
         handoffToApp(`elyonai://auth-callback?${cb.toString()}`);
       } else {
-        showToast('Welcome to Elyon!', 'success');
+        showToast(T('auth.js.welcome', 'Welcome to Elyon!'), 'success');
         setTimeout(() => saveSessionAndRedirect(data.user, data.token), 700);
       }
     } else {
       if (opts.native) {
-        handoffToApp(`elyonai://auth-callback?error=${encodeURIComponent(data.error || 'Telegram sign-in failed.')}`);
+        handoffToApp(`elyonai://auth-callback?error=${encodeURIComponent(data.error || T('auth.js.tgFailed', 'Telegram sign-in failed.'))}`);
       } else {
-        showToast(data.error || 'Telegram sign-in failed.', 'error');
+        showToast(data.error || T('auth.js.tgFailed', 'Telegram sign-in failed.'), 'error');
       }
     }
   })
@@ -629,7 +654,7 @@ function verifyTelegramToken(token, opts) {
     if (opts.native) {
       handoffToApp(`elyonai://auth-callback?error=${encodeURIComponent('Network error. Try again.')}`);
     } else {
-      showToast('Network error. Try again.', 'error');
+      showToast(T('auth.js.network', 'Network error. Try again.'), 'error');
     }
   });
 }
@@ -677,7 +702,7 @@ function triggerTelegram() {
   const botUrl = `https://t.me/${TG_BOT_NAME}?start=auth`;
   window.open(botUrl, '_blank');
 
-  showToast('Send /auth to the bot, then click the login button it sends you.', '');
+  showToast(T('auth.js.tgHint', 'Send /auth to the bot, then click the login button it sends you.'), '');
 }
 
 // ══ EMAIL AUTH ═════════════════════════════════════════════════════
@@ -690,10 +715,17 @@ function switchTab(tab) {
   });
   document.getElementById('signin-fields').style.display = tab === 'signin' ? 'block' : 'none';
   document.getElementById('signup-fields').style.display = tab === 'signup' ? 'block' : 'none';
-  document.getElementById('submit-text').textContent = tab === 'signin' ? 'Sign in' : 'Create account';
-  document.querySelector('.auth-card-title').innerHTML = tab === 'signin' ? 'Sign <em>in</em>' : 'Create <em>account</em>';
+  renderTabTexts();
   clearErrors();
 }
+
+// Заголовок и кнопка меняются вместе с вкладкой и с языком
+function renderTabTexts() {
+  const signin = currentTab === 'signin';
+  document.getElementById('submit-text').textContent = signin ? T('auth.js.signIn', 'Sign in') : T('auth.js.createAccount', 'Create account');
+  document.querySelector('.auth-card-title').innerHTML = signin ? T('auth.js.titleSignIn', 'Sign <em>in</em>') : T('auth.js.titleCreate', 'Create <em>account</em>');
+}
+if (window.ElyonI18n) ElyonI18n.onChange(renderTabTexts);
 
 function clearErrors() {
   document.querySelectorAll('.field').forEach(f => f.classList.remove('has-error'));
@@ -746,15 +778,15 @@ async function handleSubmit() {
       if (data.verify) {
         showVerify(email);
       } else {
-        showToast('Welcome to Elyon!', 'success');
+        showToast(T('auth.js.welcome', 'Welcome to Elyon!'), 'success');
         setTimeout(() => saveSessionAndRedirect(data.user, data.token), 600);
       }
     } else {
-      showToast(data.error || 'Something went wrong.', 'error');
+      showToast(data.error || T('auth.js.wrong', 'Something went wrong.'), 'error');
     }
   } catch (e) {
     btn.classList.remove('loading');
-    showToast('Network error. Try again.', 'error');
+    showToast(T('auth.js.network', 'Network error. Try again.'), 'error');
   }
 }
 
@@ -778,14 +810,14 @@ function showMain(e) {
 }
 function handleForgot() {
   const email = document.getElementById('forgot-email').value;
-  if (!validateEmail(email)) { showToast('Enter a valid email.', 'error'); return; }
+  if (!validateEmail(email)) { showToast(T('auth.js.validEmail', 'Enter a valid email.'), 'error'); return; }
   showVerify(email);
 }
 function resendEmail() {
   const btn = document.querySelector('.btn-resend');
-  btn.textContent = 'Sent ✓';
+  btn.textContent = T('auth.js.sent', 'Sent ✓');
   btn.disabled = true;
-  setTimeout(() => { btn.textContent = 'Resend email'; btn.disabled = false; }, 4000);
+  setTimeout(() => { btn.textContent = T('auth.js.resend', 'Resend email'); btn.disabled = false; }, 4000);
 }
 
 document.addEventListener('keydown', e => { if (e.key === 'Enter') handleSubmit(); });
@@ -798,7 +830,7 @@ hideLoading();
   if (localStorage.getItem('elyon_auth') !== '1') return;
   const user = JSON.parse(localStorage.getItem('elyon_user') || '{}');
   const name = user.first_name || user.email || 'you';
-  showToast(`Already signed in as ${name}. Redirecting...`, 'success');
+  showToast(T('auth.js.already', 'Already signed in as {name}. Redirecting...').replace('{name}', name), 'success');
   setTimeout(() => { window.location.href = 'app.html'; }, 1500);
 })();
 </script>

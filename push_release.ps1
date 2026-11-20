@@ -89,7 +89,14 @@ foreach ($target in $FileMap.Keys) {
 
 Write-Host "`n== Все файлы найдены и прошли проверку размера. Копирую в downloads/ ==" -ForegroundColor Cyan
 foreach ($target in $resolved.Keys) {
-    Copy-Item -Path $resolved[$target] -Destination (Join-Path $DownloadsDir $target) -Force
+    $dest = Join-Path $DownloadsDir $target
+    # Если билды уже лежат прямо в downloads/ (скачали туда, либо -ArtifactsDir указывает на downloads/ или корень репо),
+    # источник и назначение совпадают, и Copy-Item падает с «не может перезаписать сам себя». Копировать нечего - файл уже на месте.
+    if ([IO.Path]::GetFullPath($resolved[$target]) -ieq [IO.Path]::GetFullPath($dest)) {
+        Write-Host "  Уже на месте: $target (источник = downloads/, копирование пропущено)"
+        continue
+    }
+    Copy-Item -Path $resolved[$target] -Destination $dest -Force
     Write-Host "  Скопировано: $target"
 }
 

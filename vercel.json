@@ -1,6 +1,7 @@
 {
   "rewrites": [
-    { "source": "/auth", "destination": "/auth.html" }
+    { "source": "/auth", "destination": "/auth.html" },
+    { "source": "/legal", "destination": "/legal.html" }
   ],
   "headers": [
     {

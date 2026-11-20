@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ru" data-i18n-auto="off">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title data-i18n="legal.001">Elyon AI — Реквизиты и оферта</title>
+<link rel="icon" type="image/png" href="/assets/elyonai_logo_white_with_back.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --black: #0e0e0e; --off: #1a1a1a; --border: rgba(255,255,255,0.08);
+  --beige: #e8ddd0; --beige2: #c9bfb3; --white: #f8f5f0;
+  --muted: rgba(248,245,240,0.45);
+  --serif: 'Instrument Serif', Georgia, serif;
+  --sans:  'DM Sans', sans-serif;
+}
+body { background: var(--black); color: var(--white); font-family: var(--sans); font-size: 15px; line-height: 1.7; }
+
+nav {
+  position: fixed; top: 0; left: 0; right: 0;
+  height: 52px; display: flex; align-items: center; justify-content: space-between;
+  padding: 0 40px;
+  background: rgba(14,14,14,0.9); backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border); z-index: 100;
+}
+.nav-logo { display: flex; align-items: center; gap: 8px; text-decoration: none; }
+.nav-logo img { width: 26px; height: 26px; }
+.nav-logo span { font-family: var(--serif); font-size: 17px; color: var(--white); }
+.nav-back { font-size: 13px; color: var(--muted); text-decoration: none; transition: color 0.2s; }
+.nav-back:hover { color: var(--white); }
+
+.container { max-width: 760px; margin: 0 auto; padding: 88px 24px 60px; }
+
+h1 { font-family: var(--serif); font-size: 38px; font-weight: 400; color: var(--white); margin-bottom: 8px; }
+.subtitle { font-size: 14px; color: var(--muted); margin-bottom: 48px; }
+
+h2 { font-family: var(--serif); font-size: 22px; font-weight: 400; color: var(--white); margin: 36px 0 14px; }
+
+.card {
+  background: var(--off); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 24px; margin-bottom: 10px;
+}
+.row { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.row:last-child { border-bottom: none; }
+.row-label { font-size: 13px; color: var(--muted); flex-shrink: 0; }
+.row-value { font-size: 14px; color: var(--white); text-align: right; }
+
+p { font-size: 14px; color: rgba(248,245,240,0.7); margin-bottom: 12px; line-height: 1.75; }
+ul { padding-left: 20px; margin-bottom: 12px; }
+li { font-size: 14px; color: rgba(248,245,240,0.7); margin-bottom: 6px; line-height: 1.65; }
+
+.pricing-table {
+  width: 100%; border-collapse: collapse;
+  background: var(--off); border: 1px solid var(--border);
+  border-radius: 12px; overflow: hidden; margin-bottom: 10px;
+}
+.pricing-table th { background: rgba(232,221,208,0.06); padding: 12px 16px; text-align: left; font-size: 12px; font-weight: 500; color: var(--beige2); letter-spacing: 0.06em; text-transform: uppercase; }
+.pricing-table td { padding: 12px 16px; font-size: 14px; color: var(--white); border-top: 1px solid var(--border); }
+
+footer { border-top: 1px solid var(--border); padding: 24px 40px; text-align: center; font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo">
+    <img src="/assets/elyonai_logo_white_free_back.png" alt="Elyon">
+    <span>Elyon</span>
+  </a>
+  <a data-i18n="legal.002" href="index.html" class="nav-back">← На главную</a>
+</nav>
+
+<div class="container">
+  <h1 data-i18n="legal.003">Реквизиты и оферта</h1>
+  <p data-i18n="legal.004" class="subtitle">Публичная оферта на оказание услуг и реквизиты исполнителя</p>
+
+  <h2 data-i18n="legal.005">Реквизиты</h2>
+  <div class="card">
+    <div class="row">
+      <span data-i18n="legal.006" class="row-label">Исполнитель</span>
+      <span class="row-value">Самозанятый Миллер Евгений Максимович</span>
+    </div>
+    <div class="row">
+      <span data-i18n="legal.007" class="row-label">ИНН</span>
+      <span class="row-value">220808474602</span>
+    </div>
+    <div class="row">
+      <span data-i18n="legal.008" class="row-label">Email</span>
+      <span class="row-value">elyrioncompany@gmail.com</span>
+    </div>
+    <div class="row">
+      <span data-i18n="legal.009" class="row-label">Сайт</span>
+      <span class="row-value">https://ai-elyon.vercel.app</span>
+    </div>
+    <div class="row">
+      <span data-i18n="legal.010" class="row-label">Telegram</span>
+      <span class="row-value">@elyonai_bot</span>
+    </div>
+  </div>
+
+  <h2 data-i18n="legal.011">Услуги и цены</h2>
+  <table class="pricing-table">
+    <thead>
+      <tr>
+        <th data-i18n="legal.012">Тариф</th>
+        <th data-i18n="legal.013">Описание</th>
+        <th data-i18n="legal.014">Стоимость</th>
+        <th data-i18n="legal.015">Период</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td data-i18n="legal.016">Elyon Free tier</td>
+        <td data-i18n="legal.017">Nova и Sage модели, генерация фиксированного количества изображений в день, ограниченное количество вложений, небольшой лимит по количеству токенов.</td>
+        <td>0 ₽</td>
+        <td data-i18n="legal.018">Навсегда</td>
+      </tr>
+      <tr>
+        <td data-i18n="legal.019">Elyon Pro tier</td>
+        <td data-i18n="legal.020">Nova, Sage, Sol, Rune модели, расширенный лимит по: токенам, генерациям изображений и вложений в сообщениях.</td>
+        <td>150 ₽</td>
+        <td data-i18n="legal.021">Месяц</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2 data-i18n="legal.022">Публичная оферта</h2>
+
+  <p data-i18n="legal.023">Настоящий документ является публичной офертой самозанятого Миллер Евгения (ИНН:220808474602) на оказание услуг доступа к AI-сервису «Elyon AI».</p>
+
+  <h2 data-i18n="legal.024">1. Предмет договора</h2>
+  <p data-i18n="legal.043">Исполнитель предоставляет Пользователю доступ к AI-сервису «Elyon AI» на условиях выбранного тарифа. Услуга оказывается через сайт https://ai-elyon.vercel.app и Telegram-бот @elyonai_bot.</p>
+
+  <h2 data-i18n="legal.025">2. Порядок оплаты</h2>
+  <p data-i18n="legal.026">Оплата производится предварительно (до начала оказания услуг) через платёжный сервис ЮКасса. Подписка активируется автоматически после подтверждения оплаты. Период доступа — 30 календарных дней с момента активации.</p>
+
+  <h2 data-i18n="legal.027">3. Возврат средств</h2>
+  <p data-i18n="legal.044">Возврат возможен в течение 3 дней с момента оплаты при условии, что услугой не пользовались (0 сообщений отправлено). Для возврата обратитесь: elyrioncompany@gmail.com</p>
+
+  <h2 data-i18n="legal.028">4. Ограничения</h2>
+  <ul>
+    <li data-i18n="legal.029">Сервис предоставляется «как есть» без гарантии непрерывной доступности.</li>
+    <li data-i18n="legal.030">Запрещено использование сервиса в противоправных целях.</li>
+    <li data-i18n="legal.031">Исполнитель вправе ограничить доступ при нарушении условий использования.</li>
+    <li data-i18n="legal.032">Дневные лимиты сообщений сбрасываются в 00:00 по Московскому времени.</li>
+  </ul>
+
+  <h2 data-i18n="legal.033">5. Персональные данные</h2>
+  <p data-i18n="legal.034">При регистрации через Google или Telegram передаются: имя, email (или Telegram ID). Данные используются исключительно для идентификации пользователя. Не передаются третьим лицам.</p>
+
+  <h2 data-i18n="legal.035">6. Акцепт оферты</h2>
+  <p data-i18n="legal.036">Оплата услуги является акцептом настоящей оферты. Используя сервис, вы соглашаетесь с условиями.</p>
+
+  <div class="card" style="margin-top:32px">
+    <div class="row">
+      <span data-i18n="legal.037" class="row-label">Дата последнего обновления</span>
+      <span data-i18n="legal.038" class="row-value">Ноябрь 2026</span>
+    </div>
+    <div class="row">
+      <span data-i18n="legal.039" class="row-label">По вопросам</span>
+      <span class="row-value">elyrioncompany@gmail.com</span>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <span data-i18n="legal.040">© 2026 Elyon AI · Все права защищены.</span>
+  <a data-i18n="legal.041" href="privacy.html" style="color:inherit;margin-left:10px">Политика конфиденциальности</a>
+  <a data-i18n="legal.042" href="privacy.html?tab=terms" style="color:inherit;margin-left:10px">Условия использования</a>
+</footer>
+
+<!-- Переключатель языка RU/EN: словарь страницы + общий движок -->
+<script src="/i18n/legal.js"></script>
+<script src="/i18n.js"></script>
+
+</body>
+</html>

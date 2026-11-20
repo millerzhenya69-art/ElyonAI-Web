@@ -1,14 +1,15 @@
 // Elyon AI — Service Worker
 // Кэшируем оболочку сайта для быстрого старта и офлайн-fallback
 
-const CACHE = 'elyon-v1';
+const CACHE = 'elyon-v2';
 const SHELL = [
   '/',
   '/index.html',
   '/auth.html',
   '/app.html',
   '/manifest.json',
-  '/elyon_logo.png',
+  '/assets/elyonai_logo_white_with_back.png',
+  '/assets/elyonai_logo_white_free_back.png',
 ];
 
 // Установка: кэшируем оболочку
