@@ -25,7 +25,7 @@
   'legal.023': 'This document is a public offer by the self-employed Miller Evgeny (INN: 220808474602) to provide access to the AI service “Elyon AI”.',
   'legal.024': '1. Subject of the agreement',
   'legal.025': '2. Payment procedure',
-  'legal.026': 'Payment is made in advance (before the services start) through the YooKassa payment service. The subscription is activated automatically after the payment is confirmed. The access period is 30 calendar days from activation.',
+  'legal.026': 'Payment is made in advance (before the services start) by bank card or through the Faster Payments System (SBP) via the YooKassa payment service, or in cryptocurrency via CryptoBot (the price is fixed in rubles; the cryptocurrency amount is calculated at the exchange rate at the moment of payment). The subscription is activated automatically after the payment is confirmed. The access period is 30 calendar days from activation; when renewing, the new period is added to the remaining one.',
   'legal.027': '3. Refunds',
   'legal.028': '4. Restrictions',
   'legal.029': 'The service is provided “as is”, with no guarantee of uninterrupted availability.',
