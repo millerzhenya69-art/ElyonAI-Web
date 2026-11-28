@@ -305,7 +305,8 @@
         if (st && FINAL[st]) return;
         var age = Date.now() - state.since;
         if (age > 60 * 60 * 1000) return;
-        state.timer = setTimeout(tick, age < 120000 ? 3000 : 8000);
+        // первые 90 с — часто (пользователь ждёт ответа), потом реже: забытая вкладка не должна долбить сервер
+        state.timer = setTimeout(tick, age < 90000 ? 3000 : age < 600000 ? 8000 : 20000);
       });
     };
     state.timer = setTimeout(tick, 2500);
