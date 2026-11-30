@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Elyon AI</title>
+<style>
+  :root { --bg:#0e0e0e; --card:#181818; --border:#2a2a2a; --text:#f5f4f0; --muted:#9a968e; --accent:#e8ddd0; --on-accent:#1a1814; }
+  @media (prefers-color-scheme: light) {
+    :root { --bg:#f5f4f0; --card:#ffffff; --border:#e2dfd8; --text:#1a1814; --muted:#6f6a60; --accent:#7a6a5a; --on-accent:#ffffff; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px;
+         background:var(--bg); color:var(--text); font-family:'DM Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; }
+  .card { width:100%; max-width:420px; background:var(--card); border:1px solid var(--border); border-radius:18px; padding:30px 24px; text-align:center; }
+  .mark { width:54px; height:54px; margin:0 auto 16px; border-radius:50%; background:rgba(76,175,125,.14); border:1px solid rgba(76,175,125,.4);
+          color:#4caf7d; font-size:26px; display:flex; align-items:center; justify-content:center; }
+  h1 { margin:0 0 10px; font-family:'Instrument Serif',Georgia,serif; font-weight:400; font-size:26px; }
+  p { margin:0 0 14px; font-size:14px; line-height:1.65; color:var(--muted); }
+  a.btn { display:inline-block; margin-top:6px; padding:11px 20px; border-radius:10px; background:var(--accent); color:var(--on-accent);
+          font-size:13px; font-weight:500; text-decoration:none; }
+  a.link { color:var(--muted); font-size:12px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="mark">↩</div>
+  <h1 id="t">Вернитесь в приложение</h1>
+  <p id="p1">Если оплата прошла, подписка Elyon Pro включится автоматически: обычно это занимает несколько секунд.</p>
+  <p id="p2">Откройте приложение Elyon AI: окно оплаты само покажет результат.</p>
+  <a class="btn" id="open" href="app.html">Открыть Elyon AI в браузере</a>
+  <p style="margin-top:16px"><a class="link" id="help" href="mailto:elyrioncompany@gmail.com">Что-то пошло не так? Напишите нам</a></p>
+</div>
+<script>
+  // Страница статичная и не требует входа: статус оплаты приложение проверяет само. Язык — по настройкам браузера.
+  (function () {
+    var lang = (navigator.language || 'ru').toLowerCase();
+    if (lang.indexOf('ru') === 0) return;
+    document.documentElement.lang = 'en';
+    document.getElementById('t').textContent = 'Return to the app';
+    document.getElementById('p1').textContent = 'If the payment went through, Elyon Pro will be activated automatically within a few seconds.';
+    document.getElementById('p2').textContent = 'Open the Elyon AI app: the payment window will show the result by itself.';
+    document.getElementById('open').textContent = 'Open Elyon AI in the browser';
+    document.getElementById('help').textContent = 'Something went wrong? Contact us';
+  })();
+</script>
+</body>
+</html>
