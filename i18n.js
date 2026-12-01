@@ -104,8 +104,8 @@
     '.elyon-lang{display:inline-flex;gap:2px;padding:3px;border:1px solid rgba(255,255,255,.12);border-radius:100px;background:rgba(255,255,255,.04);font-family:var(--sans,"DM Sans",sans-serif);flex-shrink:0}' +
     '.elyon-lang button{all:unset;box-sizing:border-box;cursor:pointer;padding:4px 10px;border-radius:100px;font-size:12px;font-weight:500;letter-spacing:.04em;line-height:1.2;color:rgba(248,245,240,.55);-webkit-tap-highlight-color:transparent}' +
     '.elyon-lang button:hover{color:#f8f5f0}' +
-    '.elyon-lang button[aria-pressed="true"]{background:#e8ddd0;color:#0e0e0e}' +
-    '.elyon-lang button:focus-visible{outline:2px solid #e8ddd0;outline-offset:2px}' +
+    '.elyon-lang button[aria-pressed="true"]{background:#f2f2f2;color:#0e0e0e}' +
+    '.elyon-lang button:focus-visible{outline:2px solid #f2f2f2;outline-offset:2px}' +
     '.elyon-lang--fixed{position:fixed;top:14px;right:16px;z-index:60}' +
     'nav .elyon-lang{margin-left:auto;margin-right:14px}';
 

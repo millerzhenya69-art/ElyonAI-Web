@@ -1,215 +1,208 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-fx-progress>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title data-i18n="idx.001">Elyon AI</title>
-<link rel="icon" type="image/png" href="/assets/elyonai_logo_white_with_back.png">
-
-<!-- PWA -->
+<meta name="description" content="Elyon AI is a personal assistant for work, study and everyday questions. Four models, one account on web, Android, Windows, macOS and Linux.">
+<link rel="canonical" href="https://elyon-ai-web.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Elyon AI">
+<meta property="og:title" content="Elyon AI. Think deeper. Move faster.">
+<meta property="og:description" content="A personal assistant for work, study and everyday questions. Free to start.">
+<meta property="og:url" content="https://elyon-ai-web.vercel.app/">
+<meta property="og:image" content="https://elyon-ai-web.vercel.app/assets/elyonai_logo_white_with_back.png">
+<meta name="twitter:card" content="summary">
+<link rel="icon" type="image/png" href="assets/elyonai_logo_white_with_back.png">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0e0e0e">
+<meta name="theme-color" content="#0a0a0a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Elyon AI">
-<link rel="apple-touch-icon" href="/assets/elyonai_logo_white_with_back.png">
-<link rel="apple-touch-startup-image" href="/assets/elyonai_logo_white_with_back.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
-<style>
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  :root {
-    --black:   #0e0e0e; --off: #1a1a1a; --card: #232320;
-    --border:  rgba(255,255,255,0.08); --beige: #e8ddd0;
-    --beige2:  #c9bfb3; --white: #f8f5f0;
-    --muted:   rgba(248,245,240,0.45);
-    --serif:   'Instrument Serif', Georgia, serif;
-    --sans:    'DM Sans', sans-serif;
-  }
-  html { scroll-behavior: smooth; }
-  body { background: var(--black); color: var(--white); font-family: var(--sans); font-size: 15px; line-height: 1.6; min-height: 100vh; overflow-x: hidden; }
-  body::before { content: ''; position: fixed; inset: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E"); pointer-events: none; z-index: 0; opacity: 0.6; }
-  nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 20px 48px; border-bottom: 1px solid var(--border); background: rgba(14,14,14,0.82); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
-  .nav-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
-  .nav-logo img { width: 32px; height: 32px; }
-  .nav-logo span { font-family: var(--serif); font-size: 20px; color: var(--white); letter-spacing: 0.01em; }
-  .nav-cta { background: var(--beige); color: var(--black); border: none; padding: 9px 22px; border-radius: 100px; font-family: var(--sans); font-size: 13px; font-weight: 500; cursor: pointer; text-decoration: none; transition: background 0.2s, transform 0.15s; letter-spacing: 0.02em; }
-  .nav-cta:hover { background: var(--white); transform: translateY(-1px); }
-
-  /* Hero */
-  .hero { position: relative; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 120px 24px 80px; z-index: 1; }
-  .hero-eyebrow { font-size: 11px; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--beige2); margin-bottom: 28px; opacity: 0; animation: fadeUp 0.8s 0.1s forwards; }
-  .hero-title { font-family: var(--serif); font-size: clamp(52px, 8vw, 96px); font-weight: 400; line-height: 1.05; letter-spacing: -0.02em; color: var(--white); margin-bottom: 28px; opacity: 0; animation: fadeUp 0.9s 0.2s forwards; }
-  .hero-title em { font-style: italic; color: var(--beige); }
-  .hero-sub { max-width: 480px; font-size: 16px; font-weight: 300; color: var(--muted); line-height: 1.7; margin-bottom: 52px; opacity: 0; animation: fadeUp 0.9s 0.35s forwards; }
-  .logo-orbit { position: relative; width: 140px; height: 140px; margin: 0 auto 48px; opacity: 0; animation: fadeUp 0.9s 0.05s forwards; }
-  .logo-orbit img { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 72px; height: 72px; }
-  .orbit-ring { position: absolute; inset: 0; border: 1px solid rgba(232,221,208,0.18); border-radius: 50%; animation: spin 18s linear infinite; }
-  .orbit-dot { position: absolute; top: -3px; left: 50%; transform: translateX(-50%); width: 6px; height: 6px; background: var(--beige); border-radius: 50%; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-
-  /* Hero quick-download row (under hero CTA) */
-  .hero-downloads { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 36px; opacity: 0; animation: fadeUp 0.9s 0.45s forwards; }
-  .hero-dl-btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; background: var(--off); border: 1px solid var(--border); border-radius: 100px; color: var(--white); text-decoration: none; font-size: 13px; font-weight: 500; transition: border-color 0.2s, background 0.2s, transform 0.15s; }
-  .hero-dl-btn:hover { border-color: rgba(232,221,208,0.3); background: var(--card); transform: translateY(-1px); }
-  .hero-dl-btn .dl-glyph { font-size: 14px; color: var(--beige2); }
-
-  /* Sections */
-  .section { position: relative; z-index: 1; padding: 100px 48px; max-width: 1100px; margin: 0 auto; }
-  .section-label { font-size: 11px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--beige2); margin-bottom: 20px; }
-  .section-title { font-family: var(--serif); font-size: clamp(32px, 4vw, 52px); font-weight: 400; line-height: 1.15; color: var(--white); margin-bottom: 60px; max-width: 540px; }
-  .section-title em { font-style: italic; color: var(--beige); }
-  .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 20px; overflow: hidden; }
-  .feature { background: var(--off); padding: 36px 32px; transition: background 0.25s; }
-  .feature:hover { background: var(--card); }
-  .feature-icon { width: 40px; height: 40px; border-radius: 10px; background: rgba(232,221,208,0.08); border: 1px solid rgba(232,221,208,0.14); display: flex; align-items: center; justify-content: center; margin-bottom: 18px; font-size: 18px; }
-  .feature h3 { font-family: var(--serif); font-size: 20px; font-weight: 400; color: var(--white); margin-bottom: 10px; }
-  .feature p { font-size: 14px; color: var(--muted); line-height: 1.65; }
-  .divider { position: relative; z-index: 1; border: none; border-top: 1px solid var(--border); margin: 0 48px; }
-
-  /* ── Download section ──────────────────────────────────────── */
-  .download-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-top: 48px; }
-  .download-card { position: relative; display: flex; flex-direction: column; background: var(--off); border: 1px solid var(--border); border-radius: 18px; padding: 26px 24px; transition: border-color 0.2s, background 0.2s, transform 0.15s; }
-  .download-card:hover { border-color: rgba(232,221,208,0.28); background: var(--card); transform: translateY(-2px); }
-  .download-card.featured { border-color: rgba(232,221,208,0.3); }
-  .download-card.featured::before { content: 'RECOMMENDED'; position: absolute; top: -1px; right: 18px; transform: translateY(-50%); background: var(--beige); color: var(--black); font-size: 9px; font-weight: 600; letter-spacing: 0.1em; padding: 3px 9px; border-radius: 100px; }
-  .download-icon { width: 44px; height: 44px; border-radius: 11px; background: rgba(232,221,208,0.08); border: 1px solid rgba(232,221,208,0.16); display: flex; align-items: center; justify-content: center; font-size: 20px; color: var(--beige); margin-bottom: 20px; }
-  .download-platform { font-family: var(--serif); font-size: 22px; font-weight: 400; color: var(--white); margin-bottom: 4px; }
-  .download-meta { font-size: 12px; color: var(--muted); margin-bottom: 20px; }
-  .download-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 11px 18px; background: var(--beige); color: var(--black); border: none; border-radius: 11px; font-family: var(--sans); font-size: 13px; font-weight: 500; cursor: pointer; text-decoration: none; transition: background 0.2s, transform 0.15s; letter-spacing: 0.01em; margin-top: auto; }
-  .download-btn:hover { background: var(--white); transform: translateY(-1px); }
-  .download-btn.secondary { background: transparent; color: var(--white); border: 1px solid var(--border); }
-  .download-btn.secondary:hover { border-color: rgba(232,221,208,0.3); background: rgba(232,221,208,0.06); }
-  .download-btn[aria-disabled="true"] { background: var(--card); color: var(--muted); cursor: not-allowed; pointer-events: none; border: 1px solid var(--border); }
-  .download-note { margin-top: 32px; font-size: 12px; color: var(--muted); line-height: 1.7; max-width: 640px; }
-  .download-note strong { color: var(--beige2); font-weight: 500; }
-
-  /* Socials — ОБНОВЛЕНО: 6 карточек */
-  .socials-section { position: relative; z-index: 1; padding: 80px 48px; max-width: 1100px; margin: 0 auto; }
-  .socials-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 48px; }
-  .social-card { display: flex; align-items: center; gap: 14px; padding: 20px 24px; background: var(--off); border: 1px solid var(--border); border-radius: 14px; text-decoration: none; color: var(--white); transition: border-color 0.2s, background 0.2s, transform 0.15s; }
-  .social-card:hover { border-color: rgba(232,221,208,0.3); background: var(--card); transform: translateY(-2px); }
-  .social-icon { width: 38px; height: 38px; border-radius: 9px; background: rgba(232,221,208,0.07); display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
-  /* Иконки X и Instagram */
-  .social-icon-svg { width: 38px; height: 38px; border-radius: 9px; background: rgba(232,221,208,0.07); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-  .social-icon-svg svg { width: 18px; height: 18px; fill: var(--beige2); }
-  .social-info { min-width: 0; }
-  .social-name { font-size: 14px; font-weight: 500; color: var(--white); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .social-handle { font-size: 12px; color: var(--muted); margin-top: 2px; }
-
-  /* CTA */
-  .cta-section { position: relative; z-index: 1; padding: 80px 48px 120px; text-align: center; }
-  .cta-box { max-width: 620px; margin: 0 auto; padding: 64px 48px; background: var(--off); border: 1px solid var(--border); border-radius: 24px; position: relative; overflow: hidden; }
-  .cta-box::before { content: ''; position: absolute; top: -60px; left: 50%; transform: translateX(-50%); width: 240px; height: 240px; background: radial-gradient(circle, rgba(232,221,208,0.06) 0%, transparent 70%); pointer-events: none; }
-  .cta-box h2 { font-family: var(--serif); font-size: clamp(28px, 4vw, 44px); font-weight: 400; color: var(--white); margin-bottom: 16px; line-height: 1.2; }
-  .cta-box h2 em { font-style: italic; color: var(--beige); }
-  .cta-box p { font-size: 15px; color: var(--muted); margin-bottom: 36px; line-height: 1.7; }
-  .btn-primary { display: inline-flex; align-items: center; gap: 8px; background: var(--beige); color: var(--black); border: none; padding: 14px 36px; border-radius: 100px; font-family: var(--sans); font-size: 14px; font-weight: 500; cursor: pointer; text-decoration: none; transition: background 0.2s, transform 0.15s; letter-spacing: 0.02em; }
-  .btn-primary:hover { background: var(--white); transform: translateY(-2px); }
-  .btn-arrow { display: inline-block; transition: transform 0.2s; }
-  .btn-primary:hover .btn-arrow { transform: translateX(3px); }
-
-  footer { position: relative; z-index: 1; border-top: 1px solid var(--border); padding: 28px 48px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-  footer .foot-logo { font-family: var(--serif); font-size: 15px; color: var(--muted); text-decoration: none; }
-  footer .foot-copy { font-size: 12px; color: rgba(248,245,240,0.25); }
-
-  @keyframes fadeUp { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: translateY(0); } }
-  .reveal { opacity: 0; transform: translateY(20px); transition: opacity 0.7s ease, transform 0.7s ease; }
-  .reveal.visible { opacity: 1; transform: translateY(0); }
-
-  @media (max-width: 600px) {
-    nav { padding: 16px 20px; }
-    .section, .socials-section, .cta-section { padding-left: 20px; padding-right: 20px; }
-    .divider { margin: 0 20px; }
-    footer { padding: 24px 20px; flex-direction: column; text-align: center; }
-    .cta-box { padding: 40px 24px; }
-    .socials-grid { grid-template-columns: 1fr 1fr; }
-    .hero-downloads { flex-direction: column; align-items: stretch; }
-  }
-</style>
+<link rel="stylesheet" href="assets/fx/elyon-fx.css">
+<link rel="stylesheet" href="assets/fx/landing.css">
 </head>
 <body>
-
-<nav>
-  <a href="#" class="nav-logo">
-    <img src="/assets/elyonai_logo_white_free_back.png" alt="Elyon logo">
-    <span>Elyon</span>
-  </a>
-  <a data-i18n="idx.002" href="#download" class="nav-cta">Download →</a>
+<a class="skip-link" href="#main" data-i18n="idx.skip">Skip to content</a>
+<nav aria-label="Main">
+  <a href="#" class="nav-logo fx-press"><img src="assets/elyonai_logo_white_free_back.png" alt="" width="30" height="30"><span>Elyon</span></a>
+  <div class="nav-links">
+    <a data-i18n="idx.101" href="#models">Models</a>
+    <a data-i18n="idx.102" href="#plans">Pricing</a>
+    <a data-i18n="idx.002" href="#download">Download</a>
+    <a data-i18n="idx.130" href="#faq">FAQ</a>
+  </div>
+  <button type="button" class="nav-search" id="open-palette" aria-label="Search"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><kbd class="k">Ctrl K</kbd></button>
+  <a data-i18n="idx.104" href="auth.html" class="nav-cta">Open Elyon</a>
 </nav>
+<main id="main">
 
 <section class="hero">
-  <div class="logo-orbit">
-    <img src="/assets/elyonai_logo_white_free_back.png" alt="Elyon AI">
-    <div class="orbit-ring"><div class="orbit-dot"></div></div>
+  <div class="wrap">
+    <div class="hero-copy">
+      <h1 data-i18n="idx.004" class="hero-title rise">Think deeper.<br>Move faster.</h1>
+      <p data-i18n="idx.005" class="hero-sub rise">A personal assistant for work, study and everyday questions. Fast on the free models, deep on Pro, one account on every device.</p>
+      <div class="hero-actions rise">
+        <a data-i18n="idx.105" href="auth.html" class="btn btn-primary fx-press" data-magnet>Open in browser</a>
+        <a data-i18n="idx.106" href="#download" class="btn btn-ghost fx-press">Download the app</a>
+      </div>
+      <p data-i18n="idx.107" class="hero-note rise">Free to start. Pro is 150 ₽ a month.</p>
+    </div>
+    <div class="stage" id="stage" aria-hidden="true">
+      <img class="stage-fallback" src="assets/elyonai_logo_white_free_back.png" alt="" width="200" height="200">
+    </div>
   </div>
-  <p data-i18n="idx.003" class="hero-eyebrow">Intelligent by design</p>
-  <h1 data-i18n="idx.004" class="hero-title">Think deeper.<br><em>Move faster.</em></h1>
-  <p data-i18n="idx.005" class="hero-sub" style="opacity:0;animation:fadeUp 0.9s 0.35s forwards">
-    Elyon AI is a personal assistant for work, study and everyday questions: fast on the free models, deep on Pro, and the same account on every device. Ask anything. Understand everything.
-  </p>
+  <span class="scroll-cue" aria-hidden="true"></span>
+</section>
 
-  <!-- Quick download row: jumps to the full Download section below -->
-  <div class="hero-downloads">
-    <a href="#download" class="hero-dl-btn"><span class="dl-glyph">⟡</span> Windows</a>
-    <a href="#download" class="hero-dl-btn"><span class="dl-glyph">▲</span> Android</a>
-    <a href="#download" class="hero-dl-btn"><span class="dl-glyph">◐</span> macOS</a>
-    <a href="#download" class="hero-dl-btn"><span class="dl-glyph">⬢</span> Linux</a>
+<div class="marquee" aria-label="Examples">
+  <div class="marquee-track"><span class="mq" data-i18n="idx.140">Explain quantum computing simply</span><span class="mq" data-i18n="idx.141">Analyze this document</span><span class="mq" data-i18n="idx.142">Write a Python script</span><span class="mq" data-i18n="idx.143">Latest AI news today</span><span class="mq" data-i18n="idx.144">Help me brainstorm ideas</span><span class="mq" data-i18n="idx.145">Summarize this article</span><span class="mq" data-i18n="idx.146">Translate this into Spanish</span><span class="mq" data-i18n="idx.147">Plan my week</span><span aria-hidden="true" style="display:contents"><span class="mq" data-i18n="idx.140">Explain quantum computing simply</span><span class="mq" data-i18n="idx.141">Analyze this document</span><span class="mq" data-i18n="idx.142">Write a Python script</span><span class="mq" data-i18n="idx.143">Latest AI news today</span><span class="mq" data-i18n="idx.144">Help me brainstorm ideas</span><span class="mq" data-i18n="idx.145">Summarize this article</span><span class="mq" data-i18n="idx.146">Translate this into Spanish</span><span class="mq" data-i18n="idx.147">Plan my week</span></span></div>
+</div>
+
+<section class="section" id="models">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <h2 data-i18n="idx.108" class="section-title">Pick the model that fits the question.</h2>
+      <p data-i18n="idx.109" class="section-lead">Four models, one account. Pick one to see an example.</p>
+    </div>
+    <div class="models reveal" role="tablist" aria-label="Models">
+      <button type="button" class="model model--nova" role="tab" data-model="nova" aria-selected="true" data-tilt="8">
+        <span class="model-sphere" aria-hidden="true"></span>
+        <span class="model-tag">Free</span>
+        <span class="model-name">Elyon Nova</span>
+        <span data-i18n="idx.110" class="model-desc">Fast and free.</span>
+      </button>
+      <button type="button" class="model model--sage" role="tab" data-model="sage" aria-selected="false" data-tilt="8">
+        <span class="model-sphere" aria-hidden="true"></span>
+        <span class="model-tag">Free</span>
+        <span class="model-name">Elyon Sage</span>
+        <span data-i18n="idx.111" class="model-desc">Free, for everyday work.</span>
+      </button>
+      <button type="button" class="model model--sol" role="tab" data-model="sol" aria-selected="false" data-tilt="8">
+        <span class="model-sphere" aria-hidden="true"></span>
+        <span class="model-tag">Pro</span>
+        <span class="model-name">Elyon Sol</span>
+        <span data-i18n="idx.112" class="model-desc">Deep reasoning.</span>
+      </button>
+      <button type="button" class="model model--rune" role="tab" data-model="rune" aria-selected="false" data-tilt="8">
+        <span class="model-sphere" aria-hidden="true"></span>
+        <span class="model-tag">Pro</span>
+        <span class="model-name">Elyon Rune</span>
+        <span data-i18n="idx.113" class="model-desc">Fastest reasoning.</span>
+      </button>
+    </div>
+
+    <div class="demo reveal" id="demo">
+      <div class="chat3d" data-tilt="5">
+        <span class="float-chip fc-1"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg><span data-i18n="idx.148">Files</span></span>
+        <span class="float-chip fc-2"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg><span data-i18n="idx.149">Voice</span></span>
+        <span class="float-chip fc-3"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg><span data-i18n="idx.158">Images</span></span>
+        <div class="chat-window">
+          <div class="cw-head"><img src="assets/elyonai_logo_white_free_back.png" alt="" width="22" height="22"><span class="cw-model" id="cw-model">Elyon Nova</span><span class="cw-ex" data-i18n="idx.150">Example conversation</span><button type="button" class="cw-replay" id="cw-replay" data-i18n="idx.159">Replay</button></div>
+          <div class="cw-body" aria-live="polite">
+            <div class="cw-user" data-i18n="idx.140">Explain quantum computing simply</div>
+            <div class="cw-ai"><img src="assets/elyonai_logo_white_free_back.png" alt="" width="26" height="26"><div><div class="cw-think" id="cw-think" hidden>
+              <div><i></i><span data-i18n="idx.153">Breaking the question into parts</span></div>
+              <div><i></i><span data-i18n="idx.154">Checking the explanation for gaps</span></div></div>
+              <p class="cw-text" id="cw-text"></p></div></div>
+          </div>
+          <div class="cw-input"><span data-i18n="idx.151">Message Elyon...</span><span class="cw-send"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg></span></div>
+        </div>
+      </div>
+    </div>
+    <div hidden>
+      <span id="ans-nova" data-i18n="idx.180">A regular computer stores bits that are either 0 or 1. A quantum computer uses qubits, which can be a mix of both until measured. For certain problems, that lets it explore many possibilities at once.</span>
+      <span id="ans-sage" data-i18n="idx.181">Think of a coin. A regular bit is a coin lying on heads or tails. A qubit is a coin that is still spinning: it holds a mix of both until you look. Quantum computers link many spinning coins together, which helps with problems like simulating molecules.</span>
+      <span id="ans-sol" data-i18n="idx.182">Bits are 0 or 1. Qubits can sit in a superposition of both, and they can be entangled, so one qubit's state depends on another's. Algorithms use interference to boost correct answers and cancel wrong ones. This helps with chemistry simulation and some search problems, not with everyday tasks.</span>
+      <span id="ans-rune" data-i18n="idx.183">A bit is 0 or 1. A qubit is a blend of both until measured. Link qubits together and interference amplifies the right answers. Useful for simulation and some search, not for everyday computing.</span>
+    </div>
   </div>
 </section>
 
-<hr class="divider">
-
-<section class="section">
-  <p data-i18n="idx.006" class="section-label reveal">What Elyon does</p>
-  <h2 data-i18n="idx.007" class="section-title reveal">Built for <em>real</em> thinking — not just answers.</h2>
-  <div class="features reveal">
-    <div class="feature">
-      <div class="feature-icon">✦</div>
-      <h3 data-i18n="idx.008">Four models, one account</h3>
-      <p data-i18n="idx.009">Nova and Sage are free for everyday work. Sol brings deep reasoning and Rune the fastest reasoning on Pro. Switch models any time from the chat header.</p>
-    </div>
-    <div class="feature">
-      <div class="feature-icon">◎</div>
-      <h3 data-i18n="idx.010">Files, photos and voice</h3>
-      <p data-i18n="idx.011">Attach documents, images and code, or dictate a message and Elyon turns your voice into text. Large files are uploaded in parts, and photos are compressed before sending.</p>
-    </div>
-    <div class="feature">
-      <div class="feature-icon">◈</div>
-      <h3 data-i18n="idx.012">Synced everywhere</h3>
-      <p data-i18n="idx.013">Your chats live in your account and follow you across web, Android, Windows, macOS and Linux. On iPhone and iPad, add Elyon to your home screen.</p>
-    </div>
-    <div class="feature">
-      <div class="feature-icon">⌘</div>
-      <h3 data-i18n="idx.014">Yours to customize</h3>
-      <p data-i18n="idx.015">Dark, AMOLED and light themes, adjustable text size, and an interface in English or Russian.</p>
-    </div>
-    <div class="feature">
-      <div class="feature-icon">❖</div>
-      <h3 data-i18n="idx.016">Private by default</h3>
-      <p data-i18n="idx.017">Your conversations stay yours. No training on your data. No selling to third parties.</p>
-    </div>
-    <div class="feature">
-      <div class="feature-icon">⬡</div>
-      <h3 data-i18n="idx.018">Free &amp; Pro</h3>
-      <p data-i18n="idx.019">Start free with Nova and Sage. Pro at 150 ₽ a month adds Sol and Rune, image generation and higher limits on tokens and attachments.</p>
+<section class="section" id="features">
+  <div class="wrap">
+    <div class="section-head reveal"><h2 data-i18n="idx.007" class="section-title">Made for everyday work.</h2></div>
+    <div class="bento">
+      <div class="cell reveal" data-glow>
+        <div class="cell-visual" aria-hidden="true"><span class="filechip"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>PDF</span><span class="filechip"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>PNG</span><span class="filechip"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg>.py</span><span class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+        <h3 data-i18n="idx.010">Files, photos and voice</h3>
+        <p data-i18n="idx.011">Attach documents, images and code, or dictate a message and Elyon turns your voice into text. Large files are uploaded in parts, and photos are compressed before sending.</p>
+      </div>
+      <div class="cell reveal" data-glow>
+        <div class="cell-visual" aria-hidden="true"><div class="devs"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg></span><b></b><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg></span><b></b><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span></div></div>
+        <h3 data-i18n="idx.012">Synced everywhere</h3>
+        <p data-i18n="idx.013">Your chats live in your account and follow you across web, Android, Windows, macOS and Linux. On iPhone and iPad, add Elyon to your home screen.</p>
+      </div>
+      <div class="cell reveal" data-glow>
+        <div class="cell-visual" aria-hidden="true"><div class="swatches"><i></i><i></i><i></i></div></div>
+        <h3 data-i18n="idx.014">Yours to customize</h3>
+        <p data-i18n="idx.015">Dark, AMOLED and light themes, adjustable text size, and an interface in English or Russian.</p>
+      </div>
+      <div class="cell reveal" data-glow>
+        <div class="cell-visual" aria-hidden="true"><div class="lockv"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div></div>
+        <h3 data-i18n="idx.016">Private by default</h3>
+        <p data-i18n="idx.017">Your conversations stay yours. No training on your data. No selling to third parties.</p>
+      </div>
     </div>
   </div>
 </section>
 
-<hr class="divider">
+<section class="section" id="plans">
+  <div class="wrap">
+    <div class="section-head reveal"><h2 data-i18n="idx.018" class="section-title">Start free. Upgrade when you need more.</h2></div>
+    <div class="plans reveal">
+      <div class="plan" data-tilt="4">
+        <h3 class="plan-name">Free</h3>
+        <p class="plan-price">0 ₽</p>
+        <ul>
+          <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span data-i18n="idx.114">Elyon Nova and Sage</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span data-i18n="idx.115">Chats synced across all your devices</span></li>
+        </ul>
+        <a data-i18n="idx.116" href="auth.html" class="btn btn-ghost fx-press">Start free</a>
+      </div>
+      <div class="plan plan--pro" data-tilt="4">
+        <h3 class="plan-name">Pro</h3>
+        <p class="plan-price">150 ₽<small data-i18n="idx.117">per month</small></p>
+        <ul>
+          <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span data-i18n="idx.118">Everything in Free</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span data-i18n="idx.119">Elyon Sol and Rune</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span data-i18n="idx.120">Image generation</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span data-i18n="idx.121">Higher limits on tokens and attachments</span></li>
+        </ul>
+        <a data-i18n="idx.122" href="auth.html" class="btn btn-primary fx-press">Get Pro</a>
+      </div>
+    </div>
+  </div>
+</section>
 
-<!-- ══ DOWNLOAD — new section ══════════════════════════════════ -->
+<section class="section" id="faq">
+  <div class="wrap">
+    <div class="section-head reveal"><h2 data-i18n="idx.160" class="section-title">Questions, answered.</h2></div>
+    <div class="faq reveal">
+      <details><summary data-i18n="idx.161">Is Elyon free?</summary><p class="faq-a" data-i18n="idx.162">Yes. Elyon Nova and Sage are free. Pro costs 150 ₽ a month and adds Sol, Rune, image generation and higher limits.</p></details>
+      <details><summary data-i18n="idx.163">Which devices does it run on?</summary><p class="faq-a" data-i18n="idx.164">In any browser, on Android, Windows, macOS and Linux. On iPhone and iPad, add the web app to your home screen.</p></details>
+      <details><summary data-i18n="idx.165">How long are my chats kept?</summary><p class="faq-a" data-i18n="idx.166">Conversation history is kept for 30 days and then deleted automatically. Details are in the <a href="privacy.html">Privacy Policy</a>.</p></details>
+      <details><summary data-i18n="idx.167">Is my data used to train models?</summary><p class="faq-a" data-i18n="idx.168">No. Your conversations are not used for training and are not sold to third parties.</p></details>
+      <details><summary data-i18n="idx.169">Why does my browser warn about the download?</summary><p class="faq-a" data-i18n="idx.170">The builds are not code-signed yet, so Chrome or Windows SmartScreen may flag a new file. Download only from this page or the official Telegram channel, and compare the SHA-256 below.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- Загрузки -->
 <section class="section" id="download">
-  <p data-i18n="idx.020" class="section-label reveal">Get the app</p>
-  <h2 data-i18n="idx.021" class="section-title reveal">Available <em>everywhere</em> you work.</h2>
+  <div class="wrap">
+  <div class="section-head reveal"><h2 data-i18n="idx.021" class="section-title">Elyon on every device.</h2></div>
 
   <div class="download-grid reveal">
 
     <!-- Windows -->
     <div class="download-card">
-      <div class="download-icon">⟡</div>
+      <div class="download-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg></div>
       <div class="download-platform">Windows</div>
       <div data-i18n="idx.022" class="download-meta">Windows 10/11 · 64-bit · ~14 MB</div>
       <a data-i18n="idx.023" href="downloads/elyon-ai-windows.zip"
@@ -218,18 +211,18 @@
 
     <!-- Android -->
     <div class="download-card featured">
-      <div class="download-icon">▲</div>
+      <div class="download-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg></div>
       <div class="download-platform">Android</div>
       <div data-i18n="idx.024" class="download-meta">Android 5.0+ · ~19 MB · APK</div>
       <a data-i18n="idx.025" href="downloads/elyon-ai-android-arm64.apk"
-         class="download-btn" download style="margin-bottom:8px">64-bit .apk <span style="font-size:11px;opacity:0.6">(modern)</span></a>
+         class="download-btn" download>64-bit .apk <span>(modern)</span></a>
       <a data-i18n="idx.026" href="downloads/elyon-ai-android-arm32.apk"
-         class="download-btn secondary" download style="font-size:12px">32-bit .apk <span style="font-size:11px;opacity:0.6">(Old Phone)</span></a>
+         class="download-btn secondary" download>32-bit .apk <span>(Old Phone)</span></a>
     </div>
 
     <!-- macOS -->
     <div class="download-card">
-      <div class="download-icon">◐</div>
+      <div class="download-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16"/></svg></div>
       <div class="download-platform">macOS</div>
       <div data-i18n="idx.027" class="download-meta">Apple Silicon &amp; Intel · ~22 MB</div>
       <a data-i18n="idx.028" href="downloads/elyon-ai-macos.dmg"
@@ -238,7 +231,7 @@
 
     <!-- Linux -->
     <div class="download-card">
-      <div class="download-icon">⬢</div>
+      <div class="download-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></svg></div>
       <div class="download-platform">Linux</div>
       <div data-i18n="idx.029" class="download-meta">x64 · tar.gz bundle · ~19 MB</div>
       <a data-i18n="idx.030" href="downloads/elyon-ai-linux.tar.gz"
@@ -247,26 +240,26 @@
 
     <!-- iOS — Web App (Add to Home Screen) -->
     <div class="download-card" id="ios-card">
-      <div class="download-icon">◌</div>
+      <div class="download-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg></div>
       <div class="download-platform">iOS</div>
       <div data-i18n="idx.031" class="download-meta">iPhone &amp; iPad · Add to Home Screen</div>
       <button class="download-btn secondary" id="ios-pwa-btn" onclick="showIosInstructions()">Add to iPhone</button>
     </div>
 
     <!-- iOS install instructions tooltip -->
-    <div data-i18n="idx.032" id="ios-instructions" style="display:none;grid-column:1/-1;background:var(--card);border:1px solid rgba(232,221,208,0.2);border-radius:14px;padding:24px 28px;font-size:13px;color:var(--muted);line-height:1.8">
-      <strong style="color:var(--beige2);font-size:14px">How to add Elyon to your iPhone home screen:</strong><br><br>
-      1. Open <strong style="color:var(--white)">Safari</strong> on your iPhone (must be Safari, not Chrome)<br>
-      2. Go to <strong style="color:var(--white)">https://elyon-ai-web.vercel.app/</strong> and tap the app to open it<br>
-      3. Tap the <strong style="color:var(--white)">Share</strong> button (box with arrow) at the bottom of the screen<br>
-      4. Scroll down and tap <strong style="color:var(--white)">&ldquo;Add to Home Screen&rdquo;</strong><br>
-      5. Tap <strong style="color:var(--white)">&ldquo;Add&rdquo;</strong> in the top right corner<br><br>
-      Elyon will appear on your home screen like a native app — with its own icon, no browser chrome, and full-screen mode.
+    <div data-i18n="idx.032" id="ios-instructions">
+      <strong>How to add Elyon to your iPhone home screen:</strong><br><br>
+      1. Open <strong>Safari</strong> on your iPhone (must be Safari, not Chrome)<br>
+      2. Go to <strong>https://elyon-ai-web.vercel.app/</strong> and tap the app to open it<br>
+      3. Tap the <strong>Share</strong> button (box with arrow) at the bottom of the screen<br>
+      4. Scroll down and tap <strong>&ldquo;Add to Home Screen&rdquo;</strong><br>
+      5. Tap <strong>&ldquo;Add&rdquo;</strong> in the top right corner<br><br>
+      Elyon will appear on your home screen like a native app, with its own icon, no browser chrome, and full-screen mode.
     </div>
 
     <!-- Web — always available, no install needed -->
     <div class="download-card">
-      <div class="download-icon">◎</div>
+      <div class="download-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div>
       <div data-i18n="idx.033" class="download-platform">Web App</div>
       <div data-i18n="idx.034" class="download-meta">No install · works in any browser</div>
       <a data-i18n="idx.035" href="auth.html" class="download-btn secondary">Open in browser</a>
@@ -275,24 +268,13 @@
   </div>
 
   <p data-i18n="idx.036" class="download-note">
-    Elyon AI is published by <a href="https://elyrion.vercel.app" target="_blank" rel="noopener" style="color:var(--beige2)"><strong>Elyrion</strong></a>. The builds are not code-signed yet, so Chrome or Windows SmartScreen may say the file
+    Elyon AI is published by <a href="https://elyrion.vercel.app" target="_blank" rel="noopener"><strong>Elyrion</strong></a>. The builds are not code-signed yet, so Chrome or Windows SmartScreen may say the file
     is &ldquo;not commonly downloaded&rdquo; or comes from an &ldquo;unknown publisher&rdquo;. That is a reputation warning for a new app, not a virus
     detection, and it fades as more people install it. Always download from this page or our official
-    <a href="https://t.me/ai_elyon" target="_blank" style="color:var(--beige2)">Telegram channel</a> &mdash; never from third-party mirrors &mdash;
+    <a href="https://t.me/ai_elyon" target="_blank">Telegram channel</a>, never from third-party mirrors,
     and compare the SHA-256 below if you want to be sure.
   </p>
 
-  <style>
-    .verify-box { margin: 18px auto 0; max-width: 760px; background: var(--off); border: 1px solid var(--border); border-radius: 14px; padding: 4px 22px; font-size: 13px; color: var(--muted); line-height: 1.7; }
-    .verify-box summary { cursor: pointer; padding: 14px 0; color: var(--beige2); font-size: 14px; }
-    .verify-box p { margin: 0 0 10px; }
-    .verify-box strong { color: var(--white); }
-    .verify-box code, .verify-box pre { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; color: var(--beige2); }
-    .verify-box pre { background: var(--black); border-radius: 8px; padding: 10px 12px; overflow-x: auto; margin: 8px 0 12px; }
-    .verify-box table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; }
-    .verify-box td { padding: 6px 8px 6px 0; border-top: 1px solid var(--border); vertical-align: top; }
-    .verify-box td.sha { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px; word-break: break-all; color: var(--beige2); user-select: all; }
-  </style>
   <details class="verify-box" id="verify-box">
     <summary data-i18n="idx.037">Got a browser warning? How to install and verify the file</summary>
     <div>
@@ -305,7 +287,7 @@
         <table id="sha-table"></table>
         <pre>PowerShell:   Get-FileHash .\elyon-ai-windows.zip -Algorithm SHA256
 macOS/Linux:  shasum -a 256 elyon-ai-macos.dmg</pre>
-        <p data-i18n="idx.044">The same list as a file: <a href="downloads/SHA256SUMS.txt" style="color:var(--beige2)">SHA256SUMS.txt</a>.</p>
+        <p data-i18n="idx.044">The same list as a file: <a href="downloads/SHA256SUMS.txt">SHA256SUMS.txt</a>.</p>
       </div>
     </div>
   </details>
@@ -327,162 +309,87 @@ macOS/Linux:  shasum -a 256 elyon-ai-macos.dmg</pre>
       }).catch(function () {});
     })();
   </script>
-</section>
-
-<hr class="divider">
-
-<!-- SOCIALS — обновлено: добавлены X и Instagram -->
-<section class="socials-section">
-  <p data-i18n="idx.045" class="section-label reveal">Find us</p>
-  <h2 data-i18n="idx.046" class="section-title reveal">Stay in the <em>loop.</em></h2>
-
-  <div class="socials-grid reveal">
-    <a href="https://t.me/ai_elyon" target="_blank" class="social-card">
-      <div class="social-icon">✈</div>
-      <div class="social-info">
-        <div data-i18n="idx.047" class="social-name">Elyon AI Channel</div>
-        <div class="social-handle">@ai_elyon</div>
-      </div>
-    </a>
-    <a href="https://t.me/elyonai_bot" target="_blank" class="social-card">
-      <div class="social-icon">✈</div>
-      <div class="social-info">
-        <div data-i18n="idx.048" class="social-name">Elyon in Telegram</div>
-        <div class="social-handle">@elyonai_bot</div>
-      </div>
-    </a>
-    <!-- X (Twitter) -->
-    <a href="https://x.com/Elyon_AI" target="_blank" class="social-card">
-      <div class="social-icon-svg">
-        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-          <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.737-8.854L1.254 2.25H8.08l4.253 5.622 5.91-5.622zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
-        </svg>
-      </div>
-      <div class="social-info">
-        <div data-i18n="idx.049" class="social-name">Elyon on X</div>
-        <div class="social-handle">@Elyon_AI</div>
-      </div>
-    </a>
-    <!-- Instagram -->
-    <a href="https://www.instagram.com/elyon_ai_/" target="_blank" class="social-card">
-      <div class="social-icon-svg">
-        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-          <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/>
-        </svg>
-      </div>
-      <div class="social-info">
-        <div data-i18n="idx.050" class="social-name">Elyon Instagram</div>
-        <div class="social-handle">@elyon_ai_</div>
-      </div>
-    </a>
-</div>
-</section>
-
-<hr class="divider">
-
-<!-- КОМПАНИЯ — ссылки на сайт Elyrion -->
-<section class="socials-section" id="company">
-  <p data-i18n="idx.051" class="section-label reveal">The company</p>
-  <h2 data-i18n="idx.052" class="section-title reveal">Built by <em>Elyrion.</em></h2>
-  <p data-i18n="idx.053" class="reveal" style="max-width:560px;margin:0 auto 28px;text-align:center;font-size:14px;color:var(--muted);line-height:1.75">
-    Elyon AI is developed and published by Elyrion, a small team that ships updates in small, frequent steps. Read how we work and follow what is new.
-  </p>
-  <div class="socials-grid reveal">
-    <a href="https://elyrion.vercel.app/about" target="_blank" rel="noopener" class="social-card">
-      <div class="social-icon">◆</div>
-      <div class="social-info">
-        <div data-i18n="idx.054" class="social-name">About Elyrion</div>
-        <div data-i18n="idx.055" class="social-handle">Who we are</div>
-      </div>
-    </a>
-    <a href="https://elyrion.vercel.app/principles" target="_blank" rel="noopener" class="social-card">
-      <div class="social-icon">◇</div>
-      <div class="social-info">
-        <div data-i18n="idx.056" class="social-name">Principles</div>
-        <div data-i18n="idx.057" class="social-handle">How we build</div>
-      </div>
-    </a>
-    <a href="https://elyrion.vercel.app/news" target="_blank" rel="noopener" class="social-card">
-      <div class="social-icon">✦</div>
-      <div class="social-info">
-        <div data-i18n="idx.058" class="social-name">News</div>
-        <div data-i18n="idx.059" class="social-handle">Product updates</div>
-      </div>
-    </a>
-    <a href="https://elyrion.vercel.app/contact" target="_blank" rel="noopener" class="social-card">
-      <div class="social-icon">✉</div>
-      <div class="social-info">
-        <div data-i18n="idx.060" class="social-name">Contact</div>
-        <div data-i18n="idx.061" class="social-handle">Get in touch</div>
-      </div>
-    </a>
   </div>
 </section>
 
-<hr class="divider">
-
-<section class="cta-section">
-  <div class="cta-box reveal">
-    <h2 data-i18n="idx.062">Ready to think <em>differently?</em></h2>
-    <p data-i18n="idx.063">Join Elyon AI — free to start, built to grow with you.</p>
-    <a data-i18n="idx.064" href="auth.html" class="btn-primary">
-      Continue <span class="btn-arrow">→</span>
-    </a>
+<section class="section" id="community">
+  <div class="wrap">
+    <div class="section-head reveal"><h2 data-i18n="idx.046" class="section-title">Follow along.</h2></div>
+    <div class="link-grid reveal">
+      <a href="https://t.me/ai_elyon" target="_blank" rel="noopener" class="link-card fx-press">
+        <span class="link-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg></span>
+        <span><span class="link-name" data-i18n="idx.047">Elyon AI Channel</span><span class="link-sub">@ai_elyon</span></span>
+      </a>
+      <a href="https://t.me/elyonai_bot" target="_blank" rel="noopener" class="link-card fx-press">
+        <span class="link-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg></span>
+        <span><span class="link-name" data-i18n="idx.048">Elyon in Telegram</span><span class="link-sub">@elyonai_bot</span></span>
+      </a>
+      <a href="https://x.com/Elyon_AI" target="_blank" rel="noopener" class="link-card fx-press">
+        <span class="link-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.737-8.854L1.254 2.25H8.08l4.253 5.622 5.91-5.622zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></span>
+        <span><span class="link-name" data-i18n="idx.049">Elyon on X</span><span class="link-sub">@Elyon_AI</span></span>
+      </a>
+      <a href="https://www.instagram.com/elyon_ai_/" target="_blank" rel="noopener" class="link-card fx-press">
+        <span class="link-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg></span>
+        <span><span class="link-name" data-i18n="idx.050">Elyon Instagram</span><span class="link-sub">@elyon_ai_</span></span>
+      </a>
+    </div>
   </div>
 </section>
+
+<section class="section" id="company" style="padding-top:0">
+  <div class="wrap">
+    <div class="section-head reveal" style="margin-bottom:0"><h2 data-i18n="idx.052" class="section-title">Built by Elyrion.</h2></div>
+    <p data-i18n="idx.053" class="company-text reveal">Elyon AI is developed and published by Elyrion, a small team that ships updates in small, frequent steps. Read how we work and follow what is new.</p>
+    <div class="link-grid reveal">
+      <a href="https://elyrion.vercel.app/about" target="_blank" rel="noopener" class="link-card fx-press">
+        <span class="link-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg></span>
+        <span><span class="link-name" data-i18n="idx.054">About Elyrion</span><span class="link-sub" data-i18n="idx.055">Who we are</span></span>
+      </a>
+      <a href="https://elyrion.vercel.app/principles" target="_blank" rel="noopener" class="link-card fx-press">
+        <span class="link-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-2.12 6.36-6.36 2.12 2.12-6.36z"/></svg></span>
+        <span><span class="link-name" data-i18n="idx.056">Principles</span><span class="link-sub" data-i18n="idx.057">How we build</span></span>
+      </a>
+      <a href="https://elyrion.vercel.app/news" target="_blank" rel="noopener" class="link-card fx-press">
+        <span class="link-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8M15 18h-5M10 6h8v4h-8z"/></svg></span>
+        <span><span class="link-name" data-i18n="idx.058">News</span><span class="link-sub" data-i18n="idx.059">Product updates</span></span>
+      </a>
+      <a href="https://elyrion.vercel.app/contact" target="_blank" rel="noopener" class="link-card fx-press">
+        <span class="link-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span>
+        <span><span class="link-name" data-i18n="idx.060">Contact</span><span class="link-sub" data-i18n="idx.061">Get in touch</span></span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="cta">
+  <div class="wrap">
+    <div class="cta-box reveal">
+      <div class="cta-logo" id="cta-logo" aria-hidden="true"><img src="assets/elyonai_logo_white_free_back.png" alt=""></div>
+      <h2 data-i18n="idx.062">Try Elyon today.</h2>
+      <p data-i18n="idx.063">Free to start. Built to grow with you.</p>
+      <a data-i18n="idx.064" href="auth.html" class="btn btn-primary fx-press" data-magnet>Open Elyon</a>
+    </div>
+  </div>
+</section>
+</main>
 
 <footer>
   <a href="#" class="foot-logo">Elyon AI</a>
   <span class="foot-copy">
-    © 2026 <a data-i18n="idx.065" href="https://elyrion.vercel.app" target="_blank" rel="noopener" style="color:rgba(248,245,240,0.5);text-decoration:none">Elyrion</a>.
-    <a data-i18n="idx.066" href="https://elyrion.vercel.app/about" target="_blank" rel="noopener" style="color:rgba(248,245,240,0.35);text-decoration:none;margin-left:8px">About Elyrion</a>
-    <a data-i18n="idx.067" href="privacy.html" onclick="event.preventDefault();window.location.assign('privacy.html')" style="color:rgba(248,245,240,0.35);text-decoration:none;margin-left:8px">Privacy Policy</a>
-    <a data-i18n="idx.068" href="privacy.html?tab=terms" onclick="event.preventDefault();window.location.assign('privacy.html?tab=terms')" style="color:rgba(248,245,240,0.35);text-decoration:none;margin-left:8px">Terms of Service</a>
-    <a data-i18n="idx.069" href="legal.html" style="color:rgba(248,245,240,0.35);text-decoration:none;margin-left:8px">Offer &amp; requisites</a>
+    <span>© 2026 <a data-i18n="idx.065" href="https://elyrion.vercel.app" target="_blank" rel="noopener">Elyrion</a></span>
+    <a data-i18n="idx.066" href="https://elyrion.vercel.app/about" target="_blank" rel="noopener">About Elyrion</a>
+    <a data-i18n="idx.067" href="privacy.html">Privacy Policy</a>
+    <a data-i18n="idx.068" href="privacy.html?tab=terms">Terms of Service</a>
+    <a data-i18n="idx.069" href="legal.html">Offer &amp; requisites</a>
   </span>
 </footer>
+<button type="button" class="to-top" id="to-top" aria-label="Back to top"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></button>
 
-<!-- Переключатель языка RU/EN: словарь страницы + общий движок -->
-<script src="/i18n/index.js"></script>
-<script src="/i18n.js"></script>
-
-<script>
-const observer = new IntersectionObserver(entries => {
-  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
-}, { threshold: 0.12 });
-document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
-
-// iOS PWA instructions toggle
-function showIosInstructions() {
-  const box = document.getElementById('ios-instructions');
-  const btn = document.getElementById('ios-pwa-btn');
-  if (box.style.display === 'none') {
-    box.style.display = 'block';
-    btn.textContent = window.ElyonI18n ? ElyonI18n.t('idx.js.hideInstr', 'Hide instructions') : 'Hide instructions';
-    box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  } else {
-    box.style.display = 'none';
-    btn.textContent = window.ElyonI18n ? ElyonI18n.t('idx.js.addIphone', 'Add to iPhone') : 'Add to iPhone';
-  }
-}
-
-// Подпись кнопки iOS-инструкции меняет JS (а не data-i18n), поэтому обновляем её при смене языка
-if (window.ElyonI18n) ElyonI18n.onChange(function () {
-  var box = document.getElementById('ios-instructions'), btn = document.getElementById('ios-pwa-btn');
-  if (!box || !btn) return;
-  btn.textContent = box.style.display !== 'none'
-    ? ElyonI18n.t('idx.js.hideInstr', 'Hide instructions')
-    : ElyonI18n.t('idx.js.addIphone', 'Add to iPhone');
-});
-
-// Register Service Worker for PWA
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(err => {
-      console.warn('SW registration failed:', err);
-    });
-  });
-}
-</script>
+<script src="assets/vendor/three.min.js"></script>
+<script src="i18n/index.js"></script>
+<script src="i18n.js"></script>
+<script src="assets/fx/elyon-fx.js"></script>
+<script src="assets/fx/elyon3d.js"></script>
+<script src="assets/fx/landing.js"></script>
 </body>
 </html>

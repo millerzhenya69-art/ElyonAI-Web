@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title data-i18n="auth.001">Elyon AI — Sign in</title>
-<link rel="icon" type="image/png" href="/assets/elyonai_logo_white_with_back.png">
+<link rel="icon" type="image/png" href="assets/elyonai_logo_white_with_back.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 
@@ -234,6 +234,8 @@ body::before {
 .mobile-logo img { width: 30px; height: 30px; }
 .mobile-logo span { font-family: var(--serif); font-size: 18px; color: var(--white); }
 </style>
+<link rel="stylesheet" href="assets/fx/elyon-fx.css">
+<link rel="stylesheet" href="assets/fx/pages.css">
 </head>
 <body>
 
@@ -256,17 +258,18 @@ body::before {
     <svg class="brand-bg" viewBox="0 0 800 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
       <defs>
         <radialGradient id="bgGlowA" cx="50%" cy="50%" r="50%">
-          <stop offset="0" stop-color="#e8ddd0" stop-opacity="0.20"/>
-          <stop offset="1" stop-color="#e8ddd0" stop-opacity="0"/>
+          <stop offset="0" stop-color="#ffffff" stop-opacity="0.26"/>
+          <stop offset="1" stop-color="#bdbdbd" stop-opacity="0"/>
         </radialGradient>
         <radialGradient id="bgGlowB" cx="50%" cy="50%" r="50%">
-          <stop offset="0" stop-color="#c9bfb3" stop-opacity="0.14"/>
-          <stop offset="1" stop-color="#c9bfb3" stop-opacity="0"/>
+          <stop offset="0" stop-color="#cfcfcf" stop-opacity="0.16"/>
+          <stop offset="1" stop-color="#8a8a8a" stop-opacity="0"/>
         </radialGradient>
       </defs>
-      <circle cx="120" cy="170" r="230" fill="url(#bgGlowB)"/>
+      <circle cx="120" cy="170" r="260" fill="url(#bgGlowB)"/>
+      <circle cx="140" cy="900" r="260" fill="#ffffff" opacity="0.07"/>
       <circle cx="620" cy="760" r="330" fill="url(#bgGlowA)"/>
-      <g transform="translate(590 740)" fill="#e8ddd0">
+      <g transform="translate(590 740)" fill="#f2f2f2" opacity="0">
         <ellipse cy="-150" rx="88" ry="215" opacity="0.13"/>
         <ellipse cy="-150" rx="88" ry="215" opacity="0.10" transform="rotate(60)"/>
         <ellipse cy="-150" rx="88" ry="215" opacity="0.13" transform="rotate(120)"/>
@@ -275,8 +278,9 @@ body::before {
         <ellipse cy="-150" rx="88" ry="215" opacity="0.10" transform="rotate(300)"/>
       </g>
     </svg>
+    <div class="brand-3d" id="brand-3d" data-logo3d data-z="10.6" data-scale="1.25" aria-hidden="true"></div>
     <a href="index.html" class="brand-logo">
-      <img src="/assets/elyonai_logo_white_free_back.png" alt="Elyon">
+      <img src="assets/elyonai_logo_white_free_back.png" alt="Elyon">
       <span>Elyon</span>
     </a>
     <div class="brand-body">
@@ -291,7 +295,7 @@ body::before {
     <div class="auth-card">
 
       <a href="index.html" class="mobile-logo">
-        <img src="/assets/elyonai_logo_white_free_back.png" alt="Elyon">
+        <img src="assets/elyonai_logo_white_free_back.png" alt="Elyon">
         <span>Elyon</span>
       </a>
 
@@ -403,8 +407,8 @@ body::before {
 </div>
 
 <!-- Переключатель языка RU/EN: словарь страницы + общий движок -->
-<script src="/i18n/auth.js"></script>
-<script src="/i18n.js"></script>
+<script src="i18n/auth.js"></script>
+<script src="i18n.js"></script>
 
 <script>
 // ── Config ────────────────────────────────────────────────────────
@@ -834,5 +838,9 @@ hideLoading();
   setTimeout(() => { window.location.href = 'app.html'; }, 1500);
 })();
 </script>
+<script src="assets/vendor/three.min.js"></script>
+<script src="assets/fx/elyon-fx.js"></script>
+<script src="assets/fx/elyon3d.js"></script>
+<script src="assets/fx/logo3d-auto.js"></script>
 </body>
 </html>

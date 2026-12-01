@@ -1,27 +1,45 @@
 {
   "name": "Elyon AI",
   "short_name": "Elyon",
-  "description": "Elyon AI — personal intelligence layer. Think deeper, move faster.",
+  "description": "Elyon AI: a personal assistant for work, study and everyday questions. Think deeper, move faster.",
   "start_url": "/auth.html",
   "scope": "/",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#0e0e0e",
-  "theme_color": "#0e0e0e",
+  "orientation": "any",
+  "background_color": "#0b0a12",
+  "theme_color": "#0b0a12",
   "lang": "en",
   "icons": [
     {
       "src": "/assets/elyonai_logo_white_with_back.png",
-      "sizes": "192x192",
+      "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "/assets/elyonai_logo_white_with_back.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "maskable"
     }
   ],
-  "categories": ["productivity", "utilities"]
+  "categories": [
+    "productivity",
+    "utilities"
+  ],
+  "id": "/",
+  "shortcuts": [
+    {
+      "name": "New chat",
+      "short_name": "Chat",
+      "url": "/app.html",
+      "icons": [
+        {
+          "src": "/assets/elyonai_logo_white_with_back.png",
+          "sizes": "512x512",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
 }

@@ -1,0 +1,52 @@
+/* Elyon AI — приложение. Нейтральная палитра: чёрный, графит, серый, белый. Светлая тема не затронута. */
+:root:not([data-theme="light"]) { --beige: #f2f2f2; --beige2: #bcbcbc; }
+:root:not([data-theme="light"]):not([data-theme="amoled"]) { --black: #0a0a0a; --off: #111; --card: #181818; --card2: #1f1f1f; --bg-input: #111; --bg-topnav: rgba(10,10,10,0.92); }
+:root:not([data-theme="light"]):not([data-theme="amoled"]) .welcome {
+  background:
+    radial-gradient(55% 50% at 50% 28%, rgba(255,255,255,0.09), transparent 70%),
+    radial-gradient(50% 45% at 100% 100%, rgba(255,255,255,0.05), transparent 70%),
+    var(--black);
+}
+:root[data-theme="amoled"] .welcome { background: radial-gradient(50% 45% at 50% 28%, rgba(255,255,255,0.06), transparent 70%), #000; }
+
+/* Логотип приветствия в 3D */
+.welcome-logo3d { position: relative; width: 190px; height: 190px; margin: -26px auto -4px; flex-shrink: 0; }
+.welcome-logo3d > img { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: 0; transform: translate(-50%, -50%); }
+.welcome-logo3d.has-3d > img { opacity: 0; }
+
+/* Фокус и нажатие */
+:root:not([data-theme="light"]) :where(button, a, input, textarea, select, [role="button"], [tabindex]):focus-visible { outline: 2px solid #fff; outline-offset: 2px; box-shadow: none; }
+:root[data-theme="light"] :where(button, a, input, textarea, select, [role="button"], [tabindex]):focus-visible { outline: 2px solid #0a0a0a; outline-offset: 2px; box-shadow: none; }
+button:not(:disabled):active, .chip:active, .model-opt:active, .dd-item:active { transform: scale(0.97); }
+.chip { cursor: pointer; transition: transform .18s cubic-bezier(0.2,0,0,1), background-color .18s, border-color .18s, color .18s; }
+.chip:hover { transform: translateY(-1px); }
+.welcome h1 { text-wrap: balance; }
+@media (pointer: coarse) { input, textarea, select { font-size: max(16px, 1em); } }
+
+/* Приветствие по имени */
+.welcome-hi { font-size: 13px; color: var(--text-muted, rgba(250,250,250,0.5)); margin-bottom: 8px; min-height: 1.4em; }
+
+/* Поиск по чатам в боковой панели */
+.chat-search { position: relative; margin: 0 0 10px; }
+.chat-search input { width: 100%; height: 36px; padding: 0 12px 0 34px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-input, var(--off)); color: inherit; font: inherit; font-size: 13px; outline: none; transition: border-color .15s, background-color .15s; }
+.chat-search input:focus { border-color: rgba(255,255,255,0.3); }
+:root[data-theme="light"] .chat-search input:focus { border-color: rgba(0,0,0,0.35); }
+.chat-search svg { position: absolute; left: 11px; top: 50%; width: 15px; height: 15px; margin-top: -7.5px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; opacity: .5; pointer-events: none; }
+.chat-empty { padding: 14px 6px; font-size: 13px; color: var(--text-muted, rgba(250,250,250,0.45)); text-align: center; }
+
+/* Действия под ответом */
+.msg-tools { display: flex; gap: 2px; margin: 2px 0 0 40px; opacity: 0; transition: opacity .18s; }
+.msg-group:hover .msg-tools, .msg-tools:focus-within { opacity: 1; }
+@media (pointer: coarse) { .msg-tools { opacity: 1; } }
+.msg-tool { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 9px; border: 0; border-radius: 8px; background: transparent; color: var(--text-muted, rgba(250,250,250,0.5)); font: inherit; font-size: 12px; cursor: pointer; transition: background-color .15s, color .15s, transform .15s; }
+.msg-tool:hover { background: rgba(127,127,127,0.16); color: inherit; }
+.msg-tool svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Перетаскивание файлов */
+.drop-veil { position: fixed; inset: 0; z-index: 450; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,0.6); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); pointer-events: none; }
+.drop-veil.on { display: flex; }
+.drop-veil div { padding: 34px 48px; border-radius: 24px; border: 1.5px dashed rgba(255,255,255,0.6); color: #fff; font-size: 18px; text-align: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

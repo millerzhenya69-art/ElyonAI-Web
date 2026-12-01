@@ -1,0 +1,20 @@
+/* Elyon AI — единая нейтральная палитра для служебных страниц (вход, токен, оферта, политика). */
+:root {
+  --black: #0a0a0a; --off: #111; --card: #181818;
+  --beige: #f2f2f2; --beige2: #bcbcbc; --white: #fafafa;
+  --muted: rgba(250,250,250,0.62);
+}
+body { background: var(--black); }
+input, textarea, select { font-family: inherit; }
+button, .btn, a[class*="btn"] { -webkit-tap-highlight-color: transparent; }
+button:not(:disabled):active, a[class*="btn"]:active { transform: scale(0.97); }
+button, a[class*="btn"], input, select { transition-property: transform, background-color, border-color, box-shadow, color, opacity; transition-duration: .18s; transition-timing-function: cubic-bezier(0.2,0,0,1); }
+
+/* 3D-логотип в карточках */
+[data-logo3d] { position: relative; }
+[data-logo3d] > img { transition: opacity .3s; }
+[data-logo3d].has-3d > img { opacity: 0; }
+.auth-brand .brand-3d[data-logo3d] { position: absolute; right: -26%; bottom: -24%; width: 86%; aspect-ratio: 1; z-index: 0; pointer-events: none; }
+.auth-brand > :not(.brand-bg):not(.brand-3d) { position: relative; z-index: 1; }
+.hero-logo3d { width: 150px; height: 150px; margin: 0 auto 14px; }
+.hero-logo3d .hero-logo { position: absolute; left: 50%; top: 50%; margin: 0; transform: translate(-50%, -50%); }

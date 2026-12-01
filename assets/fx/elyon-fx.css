@@ -1,0 +1,91 @@
+/* Elyon AI — общий слой оформления. Палитра: чёрный, графит, серый, белый.
+   Глубина создаётся светом: мягкие белые блики, виньетка, стекло, зерно. */
+
+:root {
+  --ink:   #0a0a0a;
+  --g900:  #101010;
+  --g800:  #161616;
+  --g700:  #1e1e1e;
+  --g600:  #2a2a2a;
+  --g500:  #3a3a3a;
+  --g400:  #6d6d6d;
+  --g300:  #9b9b9b;
+  --g200:  #c9c9c9;
+  --g100:  #e9e9e9;
+  --paper: #fafafa;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --shadow-1: 0 0 0 1px rgba(255,255,255,0.07), 0 1px 2px rgba(0,0,0,0.4), 0 10px 28px -10px rgba(0,0,0,0.7);
+  --shadow-2: 0 0 0 1px rgba(255,255,255,0.12), 0 2px 4px rgba(0,0,0,0.4), 0 30px 60px -20px rgba(0,0,0,0.85);
+}
+
+html { -webkit-text-size-adjust: 100%; }
+body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+h1, h2, h3 { text-wrap: balance; }
+p, li { text-wrap: pretty; }
+::selection { background: rgba(255,255,255,0.88); color: #0a0a0a; }
+
+/* Фон: три медленных светлых пятна, виньетка */
+.fx-aurora { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: strict; }
+.fx-aurora i { position: absolute; border-radius: 50%; filter: blur(100px); will-change: transform; }
+.fx-aurora i:nth-child(1) { width: 56vmax; height: 56vmax; left: -16vmax; top: -24vmax; background: radial-gradient(circle, rgba(255,255,255,0.13), transparent 68%); animation: fx-drift-a 40s ease-in-out infinite alternate; }
+.fx-aurora i:nth-child(2) { width: 48vmax; height: 48vmax; right: -18vmax; top: 22vh; background: radial-gradient(circle, rgba(200,200,205,0.09), transparent 68%); animation: fx-drift-b 48s ease-in-out infinite alternate; }
+.fx-aurora i:nth-child(3) { width: 44vmax; height: 44vmax; left: 14vw; bottom: -26vmax; background: radial-gradient(circle, rgba(255,255,255,0.08), transparent 68%); animation: fx-drift-c 54s ease-in-out infinite alternate; }
+@keyframes fx-drift-a { to { transform: translate3d(14vmax, 10vmax, 0) scale(1.12); } }
+@keyframes fx-drift-b { to { transform: translate3d(-12vmax, 14vmax, 0) scale(0.92); } }
+@keyframes fx-drift-c { to { transform: translate3d(16vmax, -12vmax, 0) scale(1.1); } }
+
+/* Фокус с клавиатуры */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 6px; box-shadow: 0 0 0 5px rgba(255,255,255,0.18); }
+
+/* Ссылка «к содержимому» */
+.skip-link { position: fixed; left: 12px; top: 12px; z-index: 1000; background: var(--paper); color: #0a0a0a; padding: 10px 16px; border-radius: 10px; font-weight: 500; text-decoration: none; transform: translateY(-160%); transition: transform .2s var(--ease-out); }
+.skip-link:focus { transform: none; }
+
+/* Нажатие */
+.fx-press { transition-property: transform, background-color, border-color, box-shadow, color, opacity; transition-duration: 0.18s; transition-timing-function: var(--ease-out); }
+.fx-press:active { transform: scale(0.96); }
+
+html { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.22) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.18); border-radius: 10px; border: 3px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background-color: rgba(255,255,255,0.32); }
+
+.tnum, [data-tnum] { font-variant-numeric: tabular-nums; }
+
+/* Полоса прогресса прокрутки */
+.fx-progress { position: fixed; left: 0; top: 0; height: 2px; width: 100%; z-index: 200; transform-origin: 0 50%; transform: scaleX(0); background: linear-gradient(90deg, rgba(255,255,255,0.2), #fff); pointer-events: none; }
+
+/* Всплывающие уведомления */
+.fx-toasts { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 400; display: grid; gap: 8px; justify-items: center; pointer-events: none; }
+.fx-toast { background: rgba(250,250,250,0.96); color: #0a0a0a; font: 500 14px/1.3 'DM Sans', system-ui, sans-serif; padding: 11px 18px; border-radius: 100px; box-shadow: 0 10px 30px -8px rgba(0,0,0,0.6); animation: fx-toast-in .35s var(--ease-spring) both; }
+.fx-toast.out { animation: fx-toast-out .25s var(--ease-out) both; }
+@keyframes fx-toast-in { from { opacity: 0; transform: translateY(12px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes fx-toast-out { to { opacity: 0; transform: translateY(6px) scale(0.98); } }
+
+/* Появление при прокрутке (если JS не сработал, контент виден) */
+html.fx-js .reveal { opacity: 0; transform: translateY(18px); transition: opacity .7s var(--ease-out), transform .7s var(--ease-out); transition-delay: var(--d, 0ms); }
+html.fx-js .reveal.in { opacity: 1; transform: none; }
+
+/* Командная палитра (Ctrl/⌘ + K) */
+.pal-back { position: fixed; inset: 0; z-index: 500; display: none; align-items: flex-start; justify-content: center; padding: 14vh 16px 16px; background: rgba(0,0,0,0.55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.pal-back.open { display: flex; animation: pal-fade .18s var(--ease-out); }
+@keyframes pal-fade { from { opacity: 0; } }
+.pal { width: min(560px, 100%); background: rgba(22,22,22,0.96); border-radius: 18px; box-shadow: 0 0 0 1px rgba(255,255,255,0.1), 0 40px 80px -20px rgba(0,0,0,0.9); overflow: hidden; color: #fafafa; font-family: 'DM Sans', system-ui, sans-serif; animation: pal-in .22s var(--ease-out); }
+@keyframes pal-in { from { opacity: 0; transform: translateY(-8px) scale(0.98); } }
+.pal-input { width: 100%; background: transparent; border: 0; border-bottom: 1px solid rgba(255,255,255,0.08); padding: 18px 20px; font: 400 16px 'DM Sans', system-ui, sans-serif; color: inherit; outline: none; }
+.pal-input:focus-visible { box-shadow: none; outline: none; }
+.pal-input::placeholder { color: rgba(255,255,255,0.4); }
+.pal-list { max-height: 340px; overflow-y: auto; padding: 8px; }
+.pal-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 12px; border: 0; border-radius: 10px; background: transparent; color: inherit; font: 400 15px 'DM Sans', system-ui, sans-serif; text-align: left; cursor: pointer; }
+.pal-item[aria-selected="true"] { background: rgba(255,255,255,0.09); }
+.pal-item small { margin-left: auto; color: rgba(255,255,255,0.42); font-size: 12px; }
+.pal-item svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: .7; flex-shrink: 0; }
+.pal-empty { padding: 22px; text-align: center; color: rgba(255,255,255,0.45); font-size: 14px; }
+.pal-foot { display: flex; gap: 16px; padding: 10px 16px; border-top: 1px solid rgba(255,255,255,0.07); font-size: 12px; color: rgba(255,255,255,0.4); }
+.pal-foot kbd, kbd.k { font: 500 11px 'DM Sans', system-ui, sans-serif; padding: 2px 6px; border-radius: 5px; background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.75); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  html.fx-js .reveal { opacity: 1; transform: none; }
+}
