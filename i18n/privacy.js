@@ -28,7 +28,7 @@
   'priv.026': '3. Сторонние сервисы',
   'priv.027': 'Для работы Elyon AI использует следующие сторонние сервисы:',
   'priv.028': '<strong>Vercel</strong> — хостинг этого сайта',
-  'priv.029': '<strong>Render</strong> — хостинг серверной части',
+  'priv.029': '<strong>Hugging Face</strong> — хостинг серверной части',
   'priv.030': '<strong>Google OAuth</strong> — необязательный способ входа',
   'priv.031': '<strong>Telegram</strong> — платформа бота и необязательный способ входа',
   'priv.032': '<strong>Google AI (Gemini)</strong> — поставщик ИИ-моделей',
