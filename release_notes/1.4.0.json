@@ -2,6 +2,10 @@
   "ru": [
     "Оплата подписки прямо в приложении: выберите карту или СБП (ЮKassa) либо криптовалюту (CryptoBot). Подписка включается автоматически сразу после оплаты.",
     "Данные карты вводятся на странице платёжного сервиса в браузере и не попадают в приложение.",
+    "Новое оформление: чёрно-бело-серая палитра и 3D-логотип на экране приветствия, который следует за курсором.",
+    "Командная палитра на компьютере: Ctrl+K открывает быстрый доступ к чатам, моделям, темам, языку и настройкам. Ctrl+B скрывает список чатов, Ctrl+Shift+O создаёт новый чат.",
+    "Поиск по чатам в боковой панели: ищет и по названию, и по тексту сообщений.",
+    "Под ответами появилась кнопка «Копировать», а текущий чат можно сохранить в файл Markdown.",
     "Новая боковая панель со списком чатов и логотипы, которые меняются вместе с темой.",
     "В настройках появилась ссылка на публичную оферту и реквизиты.",
     "Старый способ оплаты через DonatePay убран."
@@ -9,6 +13,10 @@
   "en": [
     "Pay for your subscription right in the app: choose a bank card or SBP (YooKassa) or cryptocurrency (CryptoBot). The subscription activates automatically right after payment.",
     "Card details are entered on the payment service page in your browser and never reach the app.",
+    "A new look: a black, white and gray palette and a 3D logo on the welcome screen that follows your cursor.",
+    "Command palette on desktop: Ctrl+K gives quick access to chats, models, themes, language and settings. Ctrl+B toggles the chat list, Ctrl+Shift+O starts a new chat.",
+    "Chat search in the side panel: it looks through both titles and message text.",
+    "A \"Copy\" button appears under answers, and the current chat can be saved as a Markdown file.",
     "A new side panel with the chat list and logos that change with the theme.",
     "A link to the public offer and requisites was added to the settings.",
     "The old DonatePay payment method was removed."
